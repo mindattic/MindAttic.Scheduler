@@ -168,6 +168,14 @@
       "keepRunning": true
     },
     {
+      "name": "MindAttic.Docs.Wiki.Sync",
+      "description": "Keeps the MindAttic Docs wiki (mindattic.com/wiki/docs) in step with MindAttic.Docs (MAT-T353). Every 15 minutes Prose tools/wiki/sync-docs-wiki.ps1 fetches MindAttic.Docs and, when origin/main has a commit not yet synced (or the last full pass is a day old), runs md2wiki.py: secret scan, markdown to wikitext, push only changed pages, delete pages gone upstream, put llms.txt live. A no-change tick is one git fetch. Logs: sync.log, out\\secret-scan.txt in %LOCALAPPDATA%\\MindAttic\\Prose\\wiki\\docs.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:\\Projects\\MindAttic\\Prose\\tools\\wiki\\sync-docs-wiki.ps1\"",
+      "workingDirectory": "D:\\Projects\\MindAttic\\Prose",
+      "schedule": [{ "every": "00:15:00" }, { "atLogon": true }],
+      "timeLimit": "02:00:00"
+    },
+    {
       "name": "Azure.BackupWeekly",
       "description": "Azure SQL backup, weekly and large tiers (MAT-T147, docs/ops/azure-migration/BACKUP.md). Runs every night but exports a free-offer serverless database at most once every 7 days (the four over 2 GB - Prose, IdiotProof_History, IdiotProof_Research_GAP, IdiotProof_Research_T375 - every 28 days), and never one that is paused and unchanged since its last export, so paused databases are not woken and the 100,000 vCore-second monthly allowance is kept for real work. Same three destinations (disk, blob, FTP), offline check and retention as Azure.BackupNightly: 30 days rolling, never fewer than the newest 2 per database (MAT-T156). Overnight, at the slot Scheduler.Arrange gives it; most nights export little, but a night the large databases are due runs for hours. Logs: R:\\Backup\\MindAttic\\azure\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:\\Projects\\MindAttic\\docs\\ops\\azure-migration\\Backup-Scheduled.ps1\" -Tier Serverless,Large -ServerlessEveryDays 7 -LargeEveryDays 28 -KeepDays 30 -KeepMinimum 2",
