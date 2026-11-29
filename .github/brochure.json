@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "kind": "tool",
+  "tagline": "Every scheduled job on your PC, in one file.",
+  "summary": "MindAttic.Scheduler replaces a drawer full of hand-registered Windows Scheduled Tasks with one manifest, one idempotent installer, a run log that records every run, and an overnight arranger that keeps nightly jobs from colliding.",
+  "pitchTitle": "Write the job down once. The Task Scheduler follows.",
+  "pitch": [
+    "Each job is one entry in `jobs.json`: a name, a command and a schedule. Run `install.ps1` and Windows Task Scheduler is made to match it exactly. Edit the file, rerun the installer, done. Anything the manifest stops listing is unregistered, and older copies a job replaces are cleaned up for you.",
+    "Every job runs headless through `conhost.exe --headless` with your ordinary interactive token: no console window popping up mid-game, no stolen focus, no stored password, no elevation. A run wrapper records each start, end and exit code in a SQL Server run log, and still hands Task Scheduler the command's own exit code.",
+    "Overnight jobs can ask for `\"daily\": \"auto\"` and let the arranger pick their slot from measured run times, so no two start at once and all of them finish by 08:00. A WPF dashboard shows every job, its schedule and its last run, and lets you edit and toggle them."
+  ],
+  "audience": [
+    { "title": "Developers with a pile of background jobs", "text": "Backups, syncs, ticks and cleanups live in one reviewed, version-controlled file instead of scattered task registrations." },
+    { "title": "Apps that need timers at runtime", "text": "An app calls `scheduler job add` or `cancel` and gets a properly configured task in its own folder, without touching the Task Scheduler API." },
+    { "title": "Anyone tired of surprise console windows", "text": "Headless launches mean a scheduled job never flashes a window or grabs focus while you work or play." }
+  ],
+  "features": [
+    { "title": "One manifest, idempotent install", "text": "`install.ps1` makes `\\MindAttic\\Scheduler\\` match `jobs.json`; `-WhatIf` shows the diff first, and a manifest with no `jobs` list is refused rather than read as \"delete everything\"." },
+    { "title": "Flexible schedules", "text": "Repeat every N minutes, run daily at a pinned time or on chosen days of the week, run at logon, or combine them." },
+    { "title": "The overnight arranger", "text": "`\"daily\": \"auto\"` jobs are slotted from measured durations so nothing overlaps and everything ends by 08:00; a nightly pass re-plans only when something is wrong." },
+    { "title": "A run log that never breaks a job", "text": "Every run's start, end and exit code lands in SQL Server; if the database is down, rows spool to disk and flush on the next run." },
+    { "title": "Overnight lock", "text": "Auto-slotted jobs take a named mutex, so a job that overruns makes the next one wait instead of piling on top of it." },
+    { "title": "Daemons kept alive", "text": "A `keepRunning` job has no time limit, is restarted on failure, and is started by the install if it is not already running." },
+    { "title": "Runtime jobs for apps", "text": "`scheduler job add|cancel|list|status|enable|disable` gives each app its own owner folder that the installer never touches." },
+    { "title": "Jobs dashboard", "text": "A WPF desktop app lists every manifest and runtime job, edits schedules, toggles jobs, previews an optimized overnight plan and shows last night's planned slots against what actually ran." },
+    { "title": "Database sync engine", "text": "`dbsync` mirrors local SQL Server databases to a remote copy using Change Tracking, hash comparison and exact handling of temporal tables, and never alters a schema." }
+  ],
+  "stepsTitle": "How a job goes live",
+  "steps": [
+    { "title": "Describe it", "text": "Add an entry to `jobs.json` with a name, a command line and one or more schedule entries." },
+    { "title": "Preview", "text": "`.\\install.ps1 -WhatIf` lists exactly what would be registered, changed or removed." },
+    { "title": "Apply", "text": "`.\\install.ps1` registers the task headless, wrapped in the run recorder." },
+    { "title": "Watch it run", "text": "Open the dashboard or run `mindattic-scheduler runs --summary` to see each job's usual duration and last result." }
+  ],
+  "quickstart": {
+    "title": "Make the Task Scheduler match the manifest",
+    "text": "Rerun it after every edit to jobs.json.",
+    "lang": "powershell",
+    "code": ".\\install.ps1 -WhatIf   # show what would change\n.\\install.ps1           # apply\nmindattic-scheduler runs --summary"
+  },
+  "stack": ["C#", ".NET 10", "PowerShell", "WPF", "SQL Server", "Windows Task Scheduler"],
+  "ecosystem": {
+    "text": [
+      "Scheduler is the one place every MindAttic scheduled job lives. The Launcher's nightly backup, the Orchestrator's daemon and other tools' recurring work are manifest entries here, and MindAttic.Psst creates its deferred and repeating texts as runtime jobs through `scheduler job add`.",
+      "Its own settings, like the run-log connection, follow the family convention under `%APPDATA%\\MindAttic`."
+    ],
+    "related": [
+      { "name": "MindAttic.Psst", "text": "Schedules reminders as runtime jobs" },
+      { "name": "MindAttic.Launcher", "text": "Its nightly backup runs here" },
+      { "name": "MindAttic.Orchestrator", "text": "Its daemon is a keep-running job" }
+    ]
+  },
+  "status": {
+    "stage": "Active",
+    "headline": "Core complete; pointing every job at its current home",
+    "text": "The manifest, installer, arranger, run log, runtime-job API, database sync engine and dashboard all work. The remaining work is making every job run a current executable from the R: app drive, retiring the old C: copy and the leftovers of decommissioned infrastructure, and keeping the manifest to exactly the jobs wanted.",
+    "milestone": "Every local job runs from R: and nothing points at retired infrastructure."
+  },
+  "callToAction": "Put your scheduled jobs under version control"
+}
