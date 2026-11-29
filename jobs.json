@@ -169,10 +169,10 @@
     },
     {
       "name": "MindAttic.Docs.Wiki.Sync",
-      "description": "Keeps the MindAttic Docs wiki (mindattic.com/wiki/docs) in step with MindAttic.Docs (MAT-T353). Every 15 minutes Prose tools/wiki/sync-docs-wiki.ps1 fetches MindAttic.Docs and, when origin/main has a commit not yet synced (or the last full pass is a day old), runs md2wiki.py: secret scan, markdown to wikitext, push only changed pages, delete pages gone upstream, put llms.txt live. A no-change tick is one git fetch. Logs: sync.log, out\\secret-scan.txt in %LOCALAPPDATA%\\MindAttic\\Prose\\wiki\\docs.",
+      "description": "Keeps the MindAttic Docs wiki (mindattic.com/wiki/docs) in step with every repo's docs (MAT-T353, MAT-T352). Every 5 minutes Prose tools/wiki/sync-docs-wiki.ps1 compares every public repo's README.md + docs/ (one GitHub query) with what MindAttic.Docs was built from and, when one changed, starts an incremental MindAttic.Docs rebuild; it also fetches MindAttic.Docs and, when origin/main has a commit not yet synced (or the last full pass is a day old), runs md2wiki.py: secret scan, markdown to wikitext, push only changed pages, delete pages gone upstream, put llms.txt live. A no-change tick is one git fetch plus one GitHub query. Logs: sync.log, out\\secret-scan.txt in %LOCALAPPDATA%\\MindAttic\\Prose\\wiki\\docs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:\\Projects\\MindAttic\\Prose\\tools\\wiki\\sync-docs-wiki.ps1\"",
       "workingDirectory": "D:\\Projects\\MindAttic\\Prose",
-      "schedule": [{ "every": "00:15:00" }, { "atLogon": true }],
+      "schedule": [{ "every": "00:05:00" }, { "atLogon": true }],
       "timeLimit": "02:00:00"
     },
     {
