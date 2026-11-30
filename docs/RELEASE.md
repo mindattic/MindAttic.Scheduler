@@ -32,13 +32,17 @@ and a WPF jobs dashboard, for the owner's own machine.
 |---|---|---|---|
 | 900 | M.SCHD-T79 Jobs on current paths | Every job runs a current exe; C: copy gone | M.SCHD-T80 Orchestrator daemon exe (990), M.SCHD-T81 Retire the C: deploy (980) |
 | 800 | M.SCHD-T82 Manifest is the truth | The manifest holds the wanted jobs and no dead ones | M.SCHD-T83 Requested jobs registered (890), M.SCHD-T84 Azure leftovers retired (880) |
+| 700 | M.SCHD-T121 Main is green | The DbSync tests failing on main pass | M.SCHD-T122 DbSync tests green (790) |
+
+The whole product, including what is already built and the milestone after this one (MS-137, "Scheduler 1.1:
+off-site database copies", epic M.SCHD-T123 at 600), is in [`SPEC.md`](SPEC.md).
 
 ## 5. Out of scope (not before this milestone)
-- Running jobs on a Linux/Hetzner server (systemd timer provider, M.SCHD-T57/T59) — no such host exists yet.
-- Turning on Database.SyncToRemote — waits for a remote SQL target; the engine is done and the job stays disabled.
-- A C:-drive temp-cleanup job (M.SCHD-T28) — the Orchestrator's disk-cleanup floor (M.ORCH-T1449) owns this.
-- Re-enabling GridGame.Nightly — GridGame's own charter decides (M.SCHD-T78).
-- Generic bughunt sweeps (M.SCHD-T56).
+- Turning on Database.SyncToRemote: MS-137, the next and final milestone (it needs the remote SQL target).
+- Re-enabling GridGame.Nightly: GridGame's own charter decides (M.SCHD-T78).
+
+Permanent exclusions (jobs on Linux or other machines, Azure, a C:-drive cleanup job, bughunt sweeps) are on the
+spec's **Never in the product** list.
 
 ## 6. Current verified state
 - Run menu over deploy-lib.ps1; both exes on R: (dc84b95, MAT-T305).
@@ -50,3 +54,6 @@ and a WPF jobs dashboard, for the owner's own machine.
 ## 7. Decision record
 - 2026-11-27 — charter drafted from README/jobs.json/code/tickets; `docs/BIBLE.md` written; Legion vote: Approve, 9/9 voters, plurality quorum reached, consensus 1.0; no dissent.
 - Triage: 15 open → done 6 (T33, T38, T52, T53, T54, T76; GridGame job registered then frozen by M.SCHD-T78), duplicate 1 (T23 of T22), wont-do 5 (T15, T28, T56, T57, T59; closing T57 rolled up MAT-T247 "Scheduled jobs on Hetzner", whose other child was already wont-do), kept 3 (T22 reworded, T45, T77), new tasks 1 (M.SCHD-T85 remove Azure leftovers).
+- 2026-11-30 — MAT-T360 consolidation (MAT-T381): 13 open → done 0, superseded 0, wont-do 0, kept 13 (T22 and T45
+  reworded off hard-coded C: paths; the DbSync test fixes T90/T91 approved under new epic M.SCHD-T121; T94 stays in
+  GridGame's rename feature); spec: built 21, active 6 tasks, next milestones 5 stories (MS-137).

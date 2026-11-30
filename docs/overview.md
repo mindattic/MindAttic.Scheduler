@@ -28,6 +28,10 @@ It is idempotent: rerun it after every edit to `jobs.json`.
 .\install.ps1           # apply
 ```
 
+## Scope
+
+The complete product, built and still to build, is in [SPEC.md](SPEC.md): every epic, feature and story with its ticket. The current finish line is [RELEASE.md](RELEASE.md) (MS-61: every job on current paths, no Azure leftovers, main green); MS-137 (nightly off-site database copies) finishes the product.
+
 ## Run and deploy
 
 `run.bat` (or `run.ps1`) opens the MindAttic run menu: `1` Redeploy builds the jobs dashboard
