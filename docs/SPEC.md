@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+**In the ecosystem** (`docs/ECOSYSTEM.md` at the workspace root): Platform: owns **scheduled jobs** (every recurring job is declared in its manifest and nowhere else).
+
 MindAttic.Scheduler is the one home for every scheduled job on the owner's PC. Each job is a line in `jobs.json`;
 `install.ps1` makes Windows Task Scheduler match it; a run wrapper records every run in a SQL run log; overnight
 jobs arrange themselves; apps add their own runtime jobs; a WPF dashboard shows and edits them all. It also keeps
@@ -86,10 +88,10 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 - **S5.1.1 Deploy to R:** — M.SCHD-T120 — built. Evidence: dc84b95.
 
 ### E6. Jobs on current paths — M.SCHD-T79 — MS-61
-#### F6.1 Orchestrator daemon exe — M.SCHD-T80 — MS-61
+#### F6.1 Daemon job runs the current Orchestrator — M.SCHD-T80 — MS-61
 - **Orchestrator.Daemon runs MindAttic.Orchestrator.Daemon.exe from its current deploy** — M.SCHD-T22 (task)
   Acceptance: Given `install.ps1`, when it runs, then the task runs `MindAttic.Orchestrator.Daemon.exe`, not `MindAttic.Orchestrator.exe --daemon`.
-#### F6.2 Retire the C: deploy — M.SCHD-T81 — MS-61
+#### F6.2 No C: deploy remains — M.SCHD-T81 — MS-61
 - **C:\Apps\MindAttic.Scheduler deleted after nothing runs it** — M.SCHD-T77 (task)
 
 ### E7. Manifest is the truth — M.SCHD-T82 — MS-61
@@ -98,8 +100,8 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 #### F7.2 Azure leftovers retired — M.SCHD-T84 — MS-61
 - **Remove the Azure jobs, AzureJobProvider and EntraTokenCache** — M.SCHD-T85 (task)
 
-### E8. Main is green — M.SCHD-T121 — MS-61
-#### F8.1 DbSync tests green — M.SCHD-T122 — MS-61
+### E8. Database copies are reliable — M.SCHD-T121 — MS-61
+#### F8.1 Database sync proven on main — M.SCHD-T122 — MS-61
 - **A row written after the start version arrives next run** — M.SCHD-T90 (fix)
 - **Vectors in a temporal pair are copied exactly** — M.SCHD-T91 (fix)
 
@@ -124,6 +126,8 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 - Logging never breaks a job; secrets and connection strings only through Vault or `dbsync.json` placeholders.
 
 ## 6. Interfaces and dependencies
+**Platform repos used, by concern:** credentials and connection settings: MindAttic.Vault; the Orchestrator daemon it keeps running: MindAttic.Orchestrator; off-site database target: the Hetzner server (MindAttic.Agency MS-94); shipping: the run menu.
+
 - Jobs call other repos' exes and scripts: Launcher, Orchestrator, IdiotProof, Prose, Tickets, JellyFinPoster,
   Unstuck, Automata.
 - Apps use `scheduler job ...` for runtime jobs.
@@ -139,3 +143,4 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from README, BIBLE, jobs.json, code and the ticket history; DbSync test fixes added to MS-61; MS-137 added as the finishing milestone | MAT-T381 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 4 renamed (E8 Database copies are reliable, features as outcomes); single-feature E8 kept as the reliability outcome that MS-137 builds on; 3 requires added (daemon job waits on M.ORCH-T2360, off-site copies wait on Hetzner MAT-T221 and on T122) | MAT-T464 |

@@ -141,7 +141,7 @@ _Nothing recorded yet._
 | M.SCHD-T118 | 2026-11-30 | feature | closed | The app deploys itself to R: | built: run.ps1 |
 | M.SCHD-T119 | 2026-11-30 | feature | closed | run.ps1 over deploy-lib.ps1 | built: dc84b95 (MAT-T305) |
 | M.SCHD-T120 | 2026-11-30 | feature | closed | Redeploy builds the dashboard and CLI Debug and Release to R:\MindAttic\Apps\MindAttic.Scheduler, refusing while a job runs | built: dc84b95 (MAT-T305) |
-| M.SCHD-T121 | 2026-11-30 | feature | open | The DbSync tests that fail on main pass again | — |
+| M.SCHD-T121 | 2026-11-30 | feature | open | Database copies are reliable: the DbSync runners are proven on main before off-site copies build on them | — |
 | M.SCHD-T122 | 2026-11-30 | feature | open | DatabaseSyncRunner and TemporalPairSync tests pass on main | — |
 | M.SCHD-T123 | 2026-11-30 | feature | open | The built DbSync engine runs nightly against the remote SQL target | — |
 | M.SCHD-T124 | 2026-11-30 | feature | open | The remote target is configured, bootstrapped and synced nightly | — |
