@@ -64,7 +64,7 @@ would unregister every Scheduler job). Write `"jobs": []` to really have none.
 | `command` | yes | The full command line (program, quoted if it has spaces, then its arguments). `%VAR%` environment variables are expanded at install time. |
 | `schedule` | yes | One entry or a list of them. Each entry has exactly one of: `{"every": "hh:mm:ss"}` (repeat forever, at least a minute apart), `{"daily": "HH:mm"}` (pinned at that time), `{"daily": "auto"}` (an overnight slot the arranger picks; see [below](#overnight-jobs-daily-auto); one per job, not on a `keepRunning` job), `{"atLogon": true}`. A `daily` entry may add `"daysOfWeek": ["Mon", ...]` (`Mon`/`Tue`/`Wed`/`Thu`/`Fri`/`Sat`/`Sun`) to run on only those days instead of every day. |
 | `estimate` | no | How long an `auto` job usually takes (`hh:mm:ss`, more than zero), used by the arranger until the run log has measured runs of it. Default 15 minutes. |
-| `replaces` | no | Tasks this job takes over from, as full paths (`\MindAttic\Launcher\MindAtticLauncherNightlyBackup`) or bare names for root-level tasks. They are removed on install. A task anywhere under `\MindAttic\Scheduler\` (runtime owner subfolders included) is refused. |
+| `replaces` | no | Tasks this job takes over from, as full paths (`\MindAttic\IdiotProof\IdiotProof Research Scan`) or bare names for root-level tasks. They are removed on install. A task anywhere under `\MindAttic\Scheduler\` (runtime owner subfolders included) is refused. |
 | `workingDirectory` | no | Start-in folder; `%VAR%` expanded. |
 | `description` | no | Shown in Task Scheduler above the "managed by Scheduler" note. |
 | `timeLimit` | no | Kill the run after this long (`hh:mm:ss`, `00:00:00` = never). Default 72 hours, the Windows default. |

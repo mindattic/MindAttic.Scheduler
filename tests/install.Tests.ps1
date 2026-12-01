@@ -33,17 +33,9 @@ Describe 'jobs.json' {
         ($job.Replaces | ForEach-Object { "$($_.Path)$($_.Name)" }) | Should -Contain '\MindAttic\Automata\MindAttic.Automata.Tick'
     }
 
-    It 'runs the Launcher nightly backup at an arranged overnight slot keeping 30, replacing the Launcher''s own task' {
+    It 'no longer runs the Launcher nightly backup (M.SCHD-T134: GitHub and Backblaze already back up)' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
-        $job = $jobs | Where-Object Name -eq 'Launcher.NightlyBackup'
-        $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Match 'MindAttic\.Launcher\.exe" backup --keep 30$'
-        @($job.Schedule).Count | Should -Be 1
-        @($job.Schedule)[0].daily | Should -Be 'auto'
-        $job.IsAuto | Should -BeTrue
-        $replaced = $job.Replaces | ForEach-Object { "$($_.Path)$($_.Name)" }
-        $replaced | Should -Contain '\MindAttic\Launcher\MindAtticLauncherNightlyBackup'
-        $replaced | Should -Contain '\MindAtticLauncherNightlyBackup'
+        $jobs | Where-Object Name -eq 'Launcher.NightlyBackup' | Should -BeNullOrEmpty
     }
 
     It 'runs IdiotProof''s research scan hourly, capped at 30 minutes, replacing IdiotProof''s own task and its stale root copy' {
@@ -113,7 +105,7 @@ Describe 'jobs.json' {
 
     It 'arranges the overnight jobs (M.SCHD-T42), each with an estimate' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
-        foreach ($name in 'Launcher.NightlyBackup', 'JellyFinPoster.Refresh', 'Azure.BackupNightly',
+        foreach ($name in 'JellyFinPoster.Refresh', 'Azure.BackupNightly',
                           'GridGame.Nightly', 'IdiotProof.DataMirror', 'Azure.BackupWeekly') {
             $job = $jobs | Where-Object Name -eq $name
             $job | Should -Not -BeNullOrEmpty -Because $name
