@@ -176,6 +176,8 @@ public sealed class DatabaseSyncRunnerTests
     public void ARowWrittenAfterTheStartVersionWasCapturedArrivesWithTheNextRun()
     {
         Sync();
+        // Without a change before it, the second run would rightly be unchanged and skip the sync.
+        Exec(source, "UPDATE dbo.Child SET Note = N'second' WHERE Id = 3;");
         long captured = 0;
 
         var second = Sync(() =>
