@@ -229,11 +229,11 @@ public sealed class TemporalPairSyncTests
 
         Run(source, "UPDATE dbo.Emb SET V = CAST('[0.3, 0.1, 0.7]' AS VECTOR(3)) WHERE Id = 2; DELETE dbo.Emb WHERE Id = 3;");
         // A target history row that differs from the source only past the 8th significant digit is found and fixed.
-        Run(target, """
-            ALTER TABLE dbo.Emb SET (SYSTEM_VERSIONING = OFF);
-            UPDATE dbo.EmbHistory SET V = CAST('[0.1, 0.33333331, -1.00000012]' AS VECTOR(3)) WHERE Id = 1;
-            ALTER TABLE dbo.Emb SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.EmbHistory));
-            """);
+        // Separate batches: a batch is compiled before it runs, so an UPDATE of EmbHistory in the same batch as the
+        // SYSTEM_VERSIONING = OFF is still bound against a history table (error 13561).
+        Run(target, "ALTER TABLE dbo.Emb SET (SYSTEM_VERSIONING = OFF);");
+        Run(target, "UPDATE dbo.EmbHistory SET V = CAST('[0.1, 0.33333331, -1.00000012]' AS VECTOR(3)) WHERE Id = 1;");
+        Run(target, "ALTER TABLE dbo.Emb SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.EmbHistory));");
 
         Sync(source, target, "dbo.Emb", version);
 
