@@ -143,4 +143,4 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from README, BIBLE, jobs.json, code and the ticket history; DbSync test fixes added to MS-61; MS-137 added as the finishing milestone | MAT-T381 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 4 renamed (E8 Database copies are reliable, features as outcomes); single-feature E8 kept as the reliability outcome that MS-137 builds on; 3 requires added (daemon job waits on M.ORCH-T2360, off-site copies wait on Hetzner MAT-T221 and on T122) | MAT-T464 |
+| 2026-11-30 | MAT-T462 single-source pass: 4 renamed (E8 Database copies are reliable, features as outcomes); single-feature E8 kept as the reliability outcome that MS-137 builds on; 3 requires added (daemon job waits on M.ORCH-T2360, off-site copies wait on Hetzner MAT-T221 and on T122) | MAT-T464 |
