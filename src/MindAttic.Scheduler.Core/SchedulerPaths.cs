@@ -9,11 +9,11 @@ public static class SchedulerPaths
     /// <summary>Overrides the repo checkout install.ps1 and jobs.json are read from.</summary>
     public const string RepoEnvVar = "MINDATTIC_SCHEDULER_REPO";
 
-    /// <summary>The dev checkout, the default home of jobs.json and install.ps1.</summary>
-    public const string DefaultRepo = @"D:\Projects\MindAttic\MindAttic.Scheduler";
+    /// <summary>The dev checkout, the default home of jobs.json and install.ps1: &lt;workspace&gt;\MindAttic.Scheduler.</summary>
+    public static string DefaultRepo => Path.Combine(WorkspacePaths.Workspace, "MindAttic.Scheduler");
 
-    /// <summary>The published CLI, next to the dashboard (run.ps1 -Redeploy).</summary>
-    public const string DefaultCliPath = @"R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe";
+    /// <summary>The published CLI, next to the dashboard (run.ps1 -Redeploy): &lt;Temp&gt;\MindAttic\Apps\MindAttic.Scheduler\Release.</summary>
+    public static string DefaultCliPath => Path.Combine(WorkspacePaths.Apps, "MindAttic.Scheduler", "Release", "mindattic-scheduler.exe");
 
     /// <summary>The repo checkout: <see cref="RepoEnvVar"/>, else <see cref="DefaultRepo"/>.</summary>
     public static string Repo =>

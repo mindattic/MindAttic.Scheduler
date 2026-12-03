@@ -44,7 +44,8 @@
 
 .PARAMETER CliPath
   mindattic-scheduler.exe, the run wrapper and arranger. Defaults to %MINDATTIC_SCHEDULER_CLI%,
-  else R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe.
+  else <Temp folder>\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe
+  (R:\MindAttic\Apps\... today).
 
 .EXAMPLE
   .\install.ps1 -WhatIf     # show what would change, touch nothing
@@ -66,9 +67,32 @@ function Get-DefaultArrangementPath {
     Join-Path $env:LOCALAPPDATA 'MindAttic\Scheduler\arrangement.json'
 }
 
+function Get-WorkspaceFolder([string]$EnvVar, [string]$SetupKey, [string]$Default) {
+    # The workspace root / Temp folder chosen at setup (M.ORCH-T2620), always ending in '\': the
+    # environment variable, then %LOCALAPPDATA%\MindAttic\Setup\setup.json, then today's default.
+    # Mirrors mindattic-agent-standard\shared\paths.ps1 and WorkspacePaths.cs.
+    $v = [Environment]::GetEnvironmentVariable($EnvVar)
+    if ([string]::IsNullOrWhiteSpace($v) -and $env:LOCALAPPDATA) {
+        $file = Join-Path $env:LOCALAPPDATA 'MindAttic\Setup\setup.json'
+        if (Test-Path -LiteralPath $file) {
+            try { $v = [string](Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).$SetupKey } catch { $v = $null }
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($v)) { $v = $Default }
+    $v.Trim().TrimEnd('\', '/') + '\'
+}
+
+function Set-WorkspaceEnvironment {
+    # jobs.json writes its paths as %MINDATTIC_WORKSPACE%Repo\... and %MINDATTIC_TEMP%MindAttic\Apps\...
+    # (M.SCHD-T137). Set both for this process, resolved and with their trailing '\', so the
+    # expansion below works whether they came from the user environment, setup.json or the default.
+    $env:MINDATTIC_WORKSPACE = Get-WorkspaceFolder 'MINDATTIC_WORKSPACE' 'Workspace' 'D:\Projects\MindAttic'
+    $env:MINDATTIC_TEMP = Get-WorkspaceFolder 'MINDATTIC_TEMP' 'TempFolder' 'R:\'
+}
+
 function Get-DefaultCliPath {
     if ($env:MINDATTIC_SCHEDULER_CLI) { $env:MINDATTIC_SCHEDULER_CLI }
-    else { 'R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe' }
+    else { (Get-WorkspaceFolder 'MINDATTIC_TEMP' 'TempFolder' 'R:\') + 'MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe' }
 }
 
 function Test-AutoEntry($Entry) {
@@ -156,6 +180,7 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
     if ($null -eq $jobsProp -or $null -eq $jobsProp.Value) {
         throw "Manifest $Path has no 'jobs' list. Use `"jobs`": [] to really have no jobs."
     }
+    Set-WorkspaceEnvironment
     $folder = ConvertTo-TaskFolder $TaskPath
     $seen = @{}
     $jobs = @()
