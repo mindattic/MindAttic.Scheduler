@@ -53,6 +53,7 @@ public class WorkspacePathsTests
     {
         Environment.SetEnvironmentVariable(WorkspacePaths.WorkspaceEnvVar, @"C:\Work");
         Environment.SetEnvironmentVariable(WorkspacePaths.TempEnvVar, @"T:\");
+        Environment.SetEnvironmentVariable(WorkspacePaths.ReleaseEnvVar, @"T:\Apps");
         var savedRepo = Environment.GetEnvironmentVariable(SchedulerPaths.RepoEnvVar);
         Environment.SetEnvironmentVariable(SchedulerPaths.RepoEnvVar, null);
         try
@@ -61,7 +62,7 @@ public class WorkspacePathsTests
             Assert.That(WorkspacePaths.Temp, Is.EqualTo(@"T:\"));
             Assert.That(WorkspacePaths.Apps, Is.EqualTo(@"T:\MindAttic\Apps\"));
             Assert.That(SchedulerPaths.Repo, Is.EqualTo(@"C:\Work\MindAttic.Scheduler"));
-            Assert.That(SchedulerPaths.DefaultCliPath, Is.EqualTo(@"T:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe"));
+            Assert.That(SchedulerPaths.DefaultCliPath, Is.EqualTo(@"T:\Apps\MindAttic.Scheduler\mindattic-scheduler.exe"));
         }
         finally
         {

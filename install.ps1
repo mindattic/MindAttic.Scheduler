@@ -44,8 +44,7 @@
 
 .PARAMETER CliPath
   mindattic-scheduler.exe, the run wrapper and arranger. Defaults to %MINDATTIC_SCHEDULER_CLI%,
-  else <Temp folder>\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe
-  (R:\MindAttic\Apps\... today).
+  else <Release folder>\MindAttic.Scheduler\mindattic-scheduler.exe (R:\Apps\... today, MAT-T550).
 
 .EXAMPLE
   .\install.ps1 -WhatIf     # show what would change, touch nothing
@@ -83,16 +82,24 @@ function Get-WorkspaceFolder([string]$EnvVar, [string]$SetupKey, [string]$Defaul
 }
 
 function Set-WorkspaceEnvironment {
-    # jobs.json writes its paths as %MINDATTIC_WORKSPACE%Repo\... and %MINDATTIC_TEMP%MindAttic\Apps\...
-    # (M.SCHD-T137). Set both for this process, resolved and with their trailing '\', so the
-    # expansion below works whether they came from the user environment, setup.json or the default.
+    # jobs.json writes its paths as %MINDATTIC_WORKSPACE%Repo\..., %MINDATTIC_TEMP%... and
+    # %MINDATTIC_RELEASE%Repo\... (M.SCHD-T137, MAT-T550). Set all three for this process, resolved and with
+    # their trailing '\', so the expansion below works whether they came from the user environment,
+    # setup.json or the default.
     $env:MINDATTIC_WORKSPACE = Get-WorkspaceFolder 'MINDATTIC_WORKSPACE' 'Workspace' 'D:\Projects\MindAttic'
     $env:MINDATTIC_TEMP = Get-WorkspaceFolder 'MINDATTIC_TEMP' 'TempFolder' 'R:\'
+    $env:MINDATTIC_RELEASE = Get-ReleaseFolder
+}
+
+function Get-ReleaseFolder {
+    # The Release folder (MAT-T550): every app's one deployed Release build, flat, as <Release folder>\<repo>.
+    # MINDATTIC_RELEASE, then setup.json ReleaseFolder, then <Temp folder>\Apps.
+    Get-WorkspaceFolder 'MINDATTIC_RELEASE' 'ReleaseFolder' ((Get-WorkspaceFolder 'MINDATTIC_TEMP' 'TempFolder' 'R:\') + 'Apps')
 }
 
 function Get-DefaultCliPath {
     if ($env:MINDATTIC_SCHEDULER_CLI) { $env:MINDATTIC_SCHEDULER_CLI }
-    else { (Get-WorkspaceFolder 'MINDATTIC_TEMP' 'TempFolder' 'R:\') + 'MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe' }
+    else { (Get-ReleaseFolder) + 'MindAttic.Scheduler\mindattic-scheduler.exe' }
 }
 
 function Test-AutoEntry($Entry) {

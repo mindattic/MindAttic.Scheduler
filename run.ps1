@@ -6,7 +6,7 @@
 .DESCRIPTION
     Copied from MindAttic.Agency\shared\templates\run.ps1 (Write-RunPs1 in deploy-lib.ps1). run.bat beside it
     (Write-RunBat) opens the same menu on a double-click. Everything else lives in deploy-lib.ps1's Invoke-AppRun:
-      1) Redeploy     build and deploy Debug and Release to R:\MindAttic\Apps\<repo>\{Debug,Release}
+      1) Redeploy     build Release and deploy it to <Release folder>\<repo> (R:\Apps\<repo> today, MAT-T550)
       2) Run Debug    the dev/test copy, in this console; extra arguments pass through to the app
       3) Run Release  the standalone copy, started the way a double-click would start it
     Picks combine: 13 is Deploy & Run (redeploy, then run the installed Release copy).
@@ -40,7 +40,7 @@ $ErrorActionPreference = 'Stop'
 
 # The override block: every key is optional; delete what you don't need. See deploy-lib.ps1's header for each key.
 # The jobs dashboard and the mindattic-scheduler CLI deploy side by side. install.ps1 and jobs.json run the Release CLI
-# (R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe) as every tracked job's run wrapper.
+# (<Release folder>\MindAttic.Scheduler\mindattic-scheduler.exe, R:\Apps\... today) as every tracked job's run wrapper.
 $Override = @{
     Exe      = 'MindAttic.Scheduler.Desktop.exe'
     Plan     = @{ Kind = 'dotnet'; Projects = @(

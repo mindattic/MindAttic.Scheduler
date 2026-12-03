@@ -98,8 +98,8 @@
     {
       "name": "UnstuckTaskbar",
       "description": "UnstuckTaskbar tray icon and global hotkey for /unstuck: started at logon and kept running (no time limit, restarted if it fails).",
-      "command": "\"%MINDATTIC_TEMP%MindAttic\\Apps\\Unstuck\\Release\\UnstuckTaskbar.exe\"",
-      "workingDirectory": "%MINDATTIC_TEMP%MindAttic\\Apps\\Unstuck\\Release",
+      "command": "\"%MINDATTIC_RELEASE%Unstuck\\UnstuckTaskbar.exe\"",
+      "workingDirectory": "%MINDATTIC_RELEASE%Unstuck",
       "schedule": { "atLogon": true },
       "keepRunning": true,
       "replaces": ["\\MindAttic\\UnstuckTaskbar\\Logon"]
@@ -113,10 +113,10 @@
       "replaces": ["MindAttic LghubWatchdog"]
     },
     {
-      "name": "GridGame.Nightly",
-      "description": "GridGame Gaiden nightly run (owner 2026-11-17: tests and telemetry overnight, never during the working day): the full test suite on a clean origin/main copy, bot balance soaks, a dev build and an endless telemetry run with its report, and a fix ticket per new failing test. Overnight, at the slot Scheduler.Arrange gives it. Logs and summary.md land in GridGame.Unity/artifacts/nightly/<date>.",
-      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%GridGame.Unity\\tools\\nightly.ps1\"",
-      "workingDirectory": "%MINDATTIC_WORKSPACE%GridGame.Unity",
+      "name": "Convergence.Nightly",
+      "description": "Convergence (formerly GridGame Gaiden) nightly run (owner 2026-11-17: tests and telemetry overnight, never during the working day): the full test suite on a clean origin/main copy, bot balance soaks, a dev build and an endless telemetry run with its report, and a fix ticket per new failing test. Overnight, at the slot Scheduler.Arrange gives it. Logs and summary.md land in Convergence.Game/artifacts/nightly/<date>.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%Convergence.Game\\tools\\nightly.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%Convergence.Game",
       "schedule": { "daily": "auto" },
       "estimate": "02:00:00",
       "timeLimit": "06:00:00",
@@ -144,8 +144,8 @@
     {
       "name": "Database.SyncToRemote",
       "description": "Syncs the local SQL Server databases to their remote copies (M.SCHD-T60; the Hetzner host once it exists): mindattic-scheduler dbsync. Change Tracking watermark captured at each run's START, so rows written during a run are caught by the next; unchanged databases are skipped; the first run (and a missing or empty target, whose schema is bootstrapped) copies everything. Never alters a schema. DISABLED until the remote host is up and dbsync.json names its targets (README, Database sync). Overnight, at the slot Scheduler.Arrange gives it. Log: %LOCALAPPDATA%\\MindAttic\\Scheduler\\dbsync.log.",
-      "command": "\"%MINDATTIC_TEMP%MindAttic\\Apps\\MindAttic.Scheduler\\Release\\mindattic-scheduler.exe\" dbsync",
-      "workingDirectory": "%MINDATTIC_TEMP%MindAttic\\Apps\\MindAttic.Scheduler\\Release",
+      "command": "\"%MINDATTIC_RELEASE%MindAttic.Scheduler\\mindattic-scheduler.exe\" dbsync",
+      "workingDirectory": "%MINDATTIC_RELEASE%MindAttic.Scheduler",
       "schedule": { "daily": "auto" },
       "estimate": "00:30:00",
       "timeLimit": "06:00:00",
@@ -221,7 +221,7 @@
     {
       "name": "Scheduler.Arrange",
       "description": "Arranges tonight's overnight jobs (M.SCHD-T42): mindattic-scheduler arrange keeps the \"daily\": \"auto\" slots in %LOCALAPPDATA%\\MindAttic\\Scheduler\\arrangement.json, re-placing them from each job's measured run time (else its estimate) only when something is wrong - a new or removed job, two starts colliding, or a predicted finish after 08:00 - then reruns install.ps1 so Task Scheduler has the new times. Pinned at 23:30, before the window it arranges.",
-      "command": "\"%MINDATTIC_TEMP%MindAttic\\Apps\\MindAttic.Scheduler\\Release\\mindattic-scheduler.exe\" arrange",
+      "command": "\"%MINDATTIC_RELEASE%MindAttic.Scheduler\\mindattic-scheduler.exe\" arrange",
       "schedule": { "daily": "23:30" },
       "timeLimit": "00:30:00"
     }

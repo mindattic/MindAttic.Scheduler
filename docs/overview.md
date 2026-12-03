@@ -36,8 +36,8 @@ The complete product, built and still to build, is in [SPEC.md](SPEC.md): every 
 
 `run.bat` (or `run.ps1`) opens the MindAttic run menu: `1` Redeploy builds the jobs dashboard
 (`MindAttic.Scheduler.Desktop.exe`) and the `mindattic-scheduler` CLI into
-`R:\MindAttic\Apps\MindAttic.Scheduler\Debug` and `\Release`, `2` Run Debug and `3` Run Release start the dashboard.
-The Release folder is the one the jobs use: install.ps1 and jobs.json run its `mindattic-scheduler.exe`. A redeploy
+the Release folder, `<Release folder>\MindAttic.Scheduler` (`R:\Apps\MindAttic.Scheduler` today, flat, Release only, MAT-T550); `2` Run Debug and `3` Run Release start the dashboard.
+That deployed copy is the one the jobs use: install.ps1 and jobs.json run its `mindattic-scheduler.exe`. A redeploy
 refuses while a job is running through that CLI, rather than stopping it mid-run; run it again once the job is done.
 
 ## jobs.json
@@ -61,7 +61,7 @@ would unregister every Scheduler job). Write `"jobs": []` to really have none.
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | yes | Task name under `\MindAttic\Scheduler\`. Letters, digits, `.`, `_`, `-`, space; unique. |
-| `command` | yes | The full command line (program, quoted if it has spaces, then its arguments). `%VAR%` environment variables are expanded at install time. Write paths into the workspace as `%MINDATTIC_WORKSPACE%Repo\...` and into the Temp folder as `%MINDATTIC_TEMP%MindAttic\Apps\...` (no backslash after the variable): install.ps1 resolves both for its own run (the user environment variable, then `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, then `D:\Projects\MindAttic\` and `R:\`) and gives each a trailing `\`, so they work even where setup never set the variables. The C# side resolves the same way (`WorkspacePaths`). |
+| `command` | yes | The full command line (program, quoted if it has spaces, then its arguments). `%VAR%` environment variables are expanded at install time. Write paths into the workspace as `%MINDATTIC_WORKSPACE%Repo\...`, into the Temp folder as `%MINDATTIC_TEMP%...` and into a deployed app as `%MINDATTIC_RELEASE%Repo\...` (no backslash after the variable): install.ps1 resolves all three for its own run (the user environment variable, then `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, then `D:\Projects\MindAttic\`, `R:\` and `<Temp folder>\Apps\`) and gives each a trailing `\`, so they work even where setup never set the variables. The C# side resolves the same way (`WorkspacePaths`). |
 | `schedule` | yes | One entry or a list of them. Each entry has exactly one of: `{"every": "hh:mm:ss"}` (repeat forever, at least a minute apart), `{"daily": "HH:mm"}` (pinned at that time), `{"daily": "auto"}` (an overnight slot the arranger picks; see [below](#overnight-jobs-daily-auto); one per job, not on a `keepRunning` job), `{"atLogon": true}`. A `daily` entry may add `"daysOfWeek": ["Mon", ...]` (`Mon`/`Tue`/`Wed`/`Thu`/`Fri`/`Sat`/`Sun`) to run on only those days instead of every day. |
 | `estimate` | no | How long an `auto` job usually takes (`hh:mm:ss`, more than zero), used by the arranger until the run log has measured runs of it. Default 15 minutes. |
 | `replaces` | no | Tasks this job takes over from, as full paths (`\MindAttic\IdiotProof\IdiotProof Research Scan`) or bare names for root-level tasks. They are removed on install. A task anywhere under `\MindAttic\Scheduler\` (runtime owner subfolders included) is refused. |
@@ -128,7 +128,7 @@ conhost.exe --headless "<cli>" run <job> [--exclusive] -- <command>
 ```
 
 where `<cli>` is `mindattic-scheduler.exe`: `%MINDATTIC_SCHEDULER_CLI%` if set, else
-`R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe` (deployed by `run.ps1 -Redeploy`, see
+`<Release folder>\MindAttic.Scheduler\mindattic-scheduler.exe` (`R:\Apps\...` today, deployed by `run.ps1 -Redeploy`, see
 [Run and deploy](#run-and-deploy)). It records a
 `running` row, takes the overnight lock if `--exclusive`, runs the command on the same hidden
 console, records the end time and exit code, and exits with the command's own exit code, so Task

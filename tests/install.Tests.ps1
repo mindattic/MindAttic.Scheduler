@@ -81,8 +81,8 @@ Describe 'jobs.json' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
         $job = $jobs | Where-Object Name -eq 'UnstuckTaskbar'
         $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Be '"R:\MindAttic\Apps\Unstuck\Release\UnstuckTaskbar.exe"'
-        $job.WorkingDirectory | Should -Be 'R:\MindAttic\Apps\Unstuck\Release'
+        $job.Command | Should -Be '"R:\Apps\Unstuck\UnstuckTaskbar.exe"'
+        $job.WorkingDirectory | Should -Be 'R:\Apps\Unstuck'
         @($job.Schedule).Count | Should -Be 1
         $job.Schedule[0].atLogon | Should -BeTrue
         $job.KeepRunning | Should -BeTrue
@@ -106,7 +106,7 @@ Describe 'jobs.json' {
     It 'arranges the overnight jobs (M.SCHD-T42), each with an estimate' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
         foreach ($name in 'JellyFinPoster.Refresh', 'Azure.BackupNightly',
-                          'GridGame.Nightly', 'IdiotProof.DataMirror', 'Azure.BackupWeekly') {
+                          'Convergence.Nightly', 'IdiotProof.DataMirror', 'Azure.BackupWeekly') {
             $job = $jobs | Where-Object Name -eq $name
             $job | Should -Not -BeNullOrEmpty -Because $name
             $job.IsAuto | Should -BeTrue -Because $name
@@ -124,7 +124,7 @@ Describe 'jobs.json' {
     It 're-arranges the night at a pinned 23:30, capped at 30 minutes' {
         $job = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json') | Where-Object Name -eq 'Scheduler.Arrange'
         $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Be '"R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe" arrange'
+        $job.Command | Should -Be '"R:\Apps\MindAttic.Scheduler\mindattic-scheduler.exe" arrange'
         $job.IsAuto | Should -BeFalse
         @($job.Schedule)[0].daily | Should -Be '23:30'
         $job.TimeLimit | Should -Be ([TimeSpan]::FromMinutes(30))
