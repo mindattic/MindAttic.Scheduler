@@ -43,6 +43,10 @@ public static class SchedulerPaths
     public static string DbSyncConfig =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", "MindAttic.Scheduler", "dbsync.json");
 
+    /// <summary>Where <c>run</c> notes a job's mesh scope at work: skips ("ran on &lt;node&gt;", "pinned to X") and lease trouble
+    /// (M.SCHD-T150), in <see cref="LocalState"/>.</summary>
+    public static string MeshJobsLog => Path.Combine(LocalState, "mesh-jobs.log");
+
     /// <summary>The DB sync job's own log, in <see cref="LocalState"/>.</summary>
     public static string DbSyncLog => Path.Combine(LocalState, "dbsync.log");
 

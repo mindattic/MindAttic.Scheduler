@@ -23,6 +23,10 @@ internal static class RunCommand
         var parsed = Parse(args, rawCommandLine);
         var queuedAt = DateTimeOffset.Now;
 
+        // M.SCHD-T150: a pinned job runs only on its pin and a mesh job only where its lease is granted; a skip isn't a run.
+        using var gate = JobGate.For(parsed.Job, SchedulerPaths.Manifest, SchedulerVaultSettings.Load(), Note);
+        if (!gate.Run) return gate.ExitCode;
+
         RunLog? log = null;
         Guid key = Guid.Empty;
         try
@@ -121,6 +125,18 @@ internal static class RunCommand
     }
 
     private static void Warn(string message) => Console.Error.WriteLine($"mindattic-scheduler: {message}");
+
+    /// <summary>A scope note: stderr, and a line in mesh-jobs.log, since a scheduled job's console is never seen.</summary>
+    private static void Note(string message)
+    {
+        Warn(message);
+        try
+        {
+            Directory.CreateDirectory(SchedulerPaths.LocalState);
+            File.AppendAllText(SchedulerPaths.MeshJobsLog, $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz} {message}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
 
     internal static string FirstLine(string s) => s.Split('\n')[0].Trim();
 }

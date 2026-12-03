@@ -11,7 +11,10 @@ public sealed record ManifestJob(
     IReadOnlyList<ScheduleEntry> Schedule,
     TimeSpan? Estimate,
     bool KeepRunning,
-    bool Enabled)
+    bool Enabled,
+    JobScope Scope = JobScope.Machine,
+    string? Pin = null,
+    string? ScopeProblem = null)
 {
     /// <summary>The value of <c>daily</c> that means "the arranger picks the time".</summary>
     public const string Auto = "auto";
@@ -43,11 +46,26 @@ public sealed record ManifestJob(
                 else if (s.ValueKind == JsonValueKind.Object) schedule.Add(Entry(s));
             }
             TimeSpan? estimate = TimeSpan.TryParse(Str(j, "estimate"), out var est) && est > TimeSpan.Zero ? est : null;
+            var (scope, pin, problem) = ScopeOf(name, Str(j, "scope"), Str(j, "pin"));
             list.Add(new ManifestJob(name, schedule, estimate,
                 KeepRunning: Bool(j, "keepRunning") == true,
-                Enabled: Bool(j, "enabled") != false));
+                Enabled: Bool(j, "enabled") != false,
+                Scope: scope, Pin: pin, ScopeProblem: problem));
         }
         return list;
+    }
+
+    /// <summary>The job's <c>scope</c> and <c>pin</c> (M.SCHD-T150): a pin alone means pinned; a scope this reader doesn't know,
+    /// or a pinned job with no pin, runs as a machine job with a problem to warn about, so a typo never stops a job.</summary>
+    internal static (JobScope Scope, string? Pin, string? Problem) ScopeOf(string name, string? scopeText, string? pinText)
+    {
+        var pin = string.IsNullOrWhiteSpace(pinText) ? null : pinText.Trim();
+        if (ScopeDecision.ParseScope(scopeText) is not { } scope)
+            return (JobScope.Machine, null, $"{name} has an unknown scope '{scopeText}'; it runs on every machine");
+        if (string.IsNullOrWhiteSpace(scopeText) && pin is not null) scope = JobScope.Pinned;
+        if (scope == JobScope.Pinned && pin is null)
+            return (JobScope.Machine, null, $"{name} is pinned but names no 'pin' machine; it runs on every machine");
+        return (scope, scope == JobScope.Pinned ? pin : null, null);
     }
 
     private static ScheduleEntry Entry(JsonElement e)

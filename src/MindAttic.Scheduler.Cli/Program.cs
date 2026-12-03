@@ -36,7 +36,10 @@ static int Usage(int code)
               Runs the command, records the run (start, end, exit code) and exits with the
               command's own exit code. --exclusive waits for the overnight lock first, so only one
               arranged job runs at a time. If the database is unreachable the rows are spooled and
-              sent by the next run that can connect.
+              sent by the next run that can connect. The job's jobs.json scope is honoured first: a
+              "pinned" job runs only on its "pin" machine, a "mesh" job only on the one node granted
+              its lease in the shared mesh database; a skip exits 0 (75 when that database stays
+              unreachable) and is noted in mesh-jobs.log. See docs/MESH_JOBS.md.
 
           arrange [--optimize] [--dry-run] [--json] [--no-install]
               Places the "daily": "auto" jobs: heaviest first from 00:00, staggered, around pinned
