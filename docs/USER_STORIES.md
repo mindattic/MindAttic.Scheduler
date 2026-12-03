@@ -157,3 +157,8 @@ _Nothing recorded yet._
 | M.SCHD-T134 | 2026-12-01 | chore | closed | Remove the Launcher.NightlyBackup job: GitHub and Backblaze already back up, and it copied ~100 GB nightly from the deploy folder (owner, 2026-12-01) | 575d956 |
 | M.SCHD-T135 | 2026-12-01 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
 | M.SCHD-T136 | 2026-12-01 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| M.SCHD-T137 | 2026-12-02 | feature | closed | Read the workspace root and Temp/Cache folder from MINDATTIC_WORKSPACE / MINDATTIC_TEMP, then %LOCALAPPDATA%\MindAttic\Setup\setup.json (Workspace, TempFolder), then today's D:\Projects\MindAttic\ and R:\, instead of hardcoding them (epic M.ORCH-T2619) | 7dc0aaf |
+| M.SCHD-T138 | 2026-12-02 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| M.SCHD-T139 | 2026-12-02 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| M.SCHD-T140 | 2026-12-03 | chore | open | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | — |
+| M.SCHD-T141 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
