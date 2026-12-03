@@ -79,8 +79,8 @@ Inherits `MindAttic.HouseRules.md` by reference.
 3. {#M.SCHD-LAW-3} Logging never breaks a job: an unreachable run log spools, it does not fail the run.
 4. {#M.SCHD-LAW-4} A manifest job's enabled state lives in `jobs.json`; the dashboard edits the manifest,
    it does not flip live tasks behind the manifest's back.
-5. {#M.SCHD-LAW-5} Jobs run the R: Release deploy (`R:\MindAttic\Apps\<repo>\Release`), not a `C:\Apps`
-   copy, once that app has moved to R:.
+5. {#M.SCHD-LAW-5} Jobs run the app's one deployed Release build, `%MINDATTIC_RELEASE%<repo>`
+   (the Release folder, `R:\Apps\<repo>` here; MAT-T550), never a `C:\Apps` copy or a repo `bin\Debug` build.
 
 ## 6. Verified state {#M.SCHD-§6}
 - Run menu over `deploy-lib.ps1`; Debug and Release land in `R:\MindAttic\Apps\MindAttic.Scheduler`

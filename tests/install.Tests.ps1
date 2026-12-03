@@ -27,7 +27,7 @@ Describe 'jobs.json' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
         $job = $jobs | Where-Object Name -eq 'Automata.Tick'
         $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Match 'automata-runner\.exe" tick$'
+        $job.Command | Should -Be '"R:\Apps\Automata\automata-runner.exe" tick'
         @($job.Schedule | Where-Object { $_.every -eq '00:05:00' }).Count | Should -Be 1
         @($job.Schedule | Where-Object { $_.atLogon -eq $true }).Count | Should -Be 1
         ($job.Replaces | ForEach-Object { "$($_.Path)$($_.Name)" }) | Should -Contain '\MindAttic\Automata\MindAttic.Automata.Tick'
@@ -43,7 +43,7 @@ Describe 'jobs.json' {
         $job = $jobs | Where-Object Name -eq 'IdiotProof.ResearchScan'
         $job | Should -Not -BeNullOrEmpty
         $job.Command | Should -Be 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Projects\MindAttic\IdiotProof\tools\scheduled-job.ps1" -Job IdiotProof.ResearchScan -Run "research scan"'
-        $job.WorkingDirectory | Should -Be 'C:\Apps\IdiotProof\Cli'
+        $job.WorkingDirectory | Should -Be 'R:\Apps\IdiotProof\Cli'
         @($job.Schedule).Count | Should -Be 1
         @($job.Schedule)[0].every | Should -Be '01:00:00'
         $job.TimeLimit | Should -Be ([TimeSpan]::FromMinutes(30))
@@ -68,8 +68,8 @@ Describe 'jobs.json' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
         $job = $jobs | Where-Object Name -eq 'Orchestrator.Daemon'
         $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Be '"C:\Apps\MindAttic.Orchestrator\MindAttic.Orchestrator.exe" --daemon'
-        $job.WorkingDirectory | Should -Be 'C:\Apps\MindAttic.Orchestrator'
+        $job.Command | Should -Be '"R:\Apps\MindAttic.Orchestrator\MindAttic.Orchestrator.exe" --daemon'
+        $job.WorkingDirectory | Should -Be 'R:\Apps\MindAttic.Orchestrator'
         @($job.Schedule).Count | Should -Be 1
         $job.Schedule[0].atLogon | Should -BeTrue
         $job.KeepRunning | Should -BeTrue
