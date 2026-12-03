@@ -8,12 +8,14 @@ public class WorkspacePathsTests
 {
     private string? savedWorkspace;
     private string? savedTemp;
+    private string? savedRelease;
 
     [SetUp]
     public void Save()
     {
         savedWorkspace = Environment.GetEnvironmentVariable(WorkspacePaths.WorkspaceEnvVar);
         savedTemp = Environment.GetEnvironmentVariable(WorkspacePaths.TempEnvVar);
+        savedRelease = Environment.GetEnvironmentVariable(WorkspacePaths.ReleaseEnvVar);
     }
 
     [TearDown]
@@ -21,6 +23,22 @@ public class WorkspacePathsTests
     {
         Environment.SetEnvironmentVariable(WorkspacePaths.WorkspaceEnvVar, savedWorkspace);
         Environment.SetEnvironmentVariable(WorkspacePaths.TempEnvVar, savedTemp);
+        Environment.SetEnvironmentVariable(WorkspacePaths.ReleaseEnvVar, savedRelease);
+    }
+
+    [TestCase(@"R:\", @"R:\Apps\")]
+    [TestCase(@"T:\Scratch\", @"T:\Scratch\Apps\")]
+    public void DefaultRelease_IsAppsUnderTemp(string temp, string expected) =>
+        Assert.That(WorkspacePaths.DefaultRelease(temp), Is.EqualTo(expected));
+
+    [Test]
+    public void ReleaseEnvironmentVariable_WinsAndDrivesReleaseApp()
+    {
+        Environment.SetEnvironmentVariable(WorkspacePaths.ReleaseEnvVar, @" F:\Builds ");
+
+        Assert.That(WorkspacePaths.Release, Is.EqualTo(@"F:\Builds\"));
+        Assert.That(WorkspacePaths.ReleaseApp("MindAttic.Scheduler"), Is.EqualTo(@"F:\Builds\MindAttic.Scheduler\"));
+        Assert.Throws<ArgumentException>(() => WorkspacePaths.ReleaseApp(" "));
     }
 
     [TestCase(@"C:\Projects\MindAttic", @"C:\Projects\MindAttic\")]
