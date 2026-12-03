@@ -69,6 +69,8 @@ would unregister every Scheduler job). Write `"jobs": []` to really have none.
 | `description` | no | Shown in Task Scheduler above the "managed by Scheduler" note. |
 | `timeLimit` | no | Kill the run after this long (`hh:mm:ss`, `00:00:00` = never). Default 72 hours, the Windows default. |
 | `keepRunning` | no | `true` for a daemon: no time limit (a `timeLimit` is refused), restarted up to 3 times a minute apart if it fails, and started by the install if it isn't running, so retiring its old task doesn't leave it down until the next logon. |
+| `scope` | no | Where the job runs in the mesh (M.SCHD-T150, [MESH_JOBS.md](MESH_JOBS.md)): `machine` (default) on every node, `pinned` only on the machine `pin` names, `mesh` on one node per firing (its lease in the shared mesh database). A pinned daemon or GUI program is registered disabled off its pin; a mesh job must run through the run wrapper and can't be `keepRunning`. |
+| `pin` | with `pinned` | The machine a pinned job runs on, as the mesh names it (`Machine` in `%APPDATA%\MindAttic\Mesh\database.json`, else the computer name in lower case). A `pin` alone means `pinned`. |
 | `enabled` | no | `false` to register the task disabled. Default `true`. Applied explicitly on every install, so a disabled job stays disabled across reinstalls and a re-enabled one comes back; the Scheduler jobs dashboard (M.SCHD-T38) toggles this field rather than calling `Disable-ScheduledTask` by hand. |
 
 Every task gets: start when available (catch up a missed run), run on battery, and

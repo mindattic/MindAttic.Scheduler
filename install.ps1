@@ -24,6 +24,11 @@
        no slot there has the arranger run once ('<cli> arrange --no-install'); if it still has
        none (or there's no CLI), it gets a placeholder slot (02:00, then 7 minutes apart in
        manifest order) and a warning, never a failed install.
+       A job's "scope" (M.SCHD-T150, docs/MESH_JOBS.md) is checked by the run wrapper at each
+       firing: "machine" (default) runs on every node, "pinned" (with "pin": "<machine>") only on
+       that machine, "mesh" on one node per firing. A pinned job the wrapper can't skip (a daemon,
+       a GUI program) is registered disabled on every other machine; a mesh job the wrapper
+       wouldn't run stops the install.
     3. Any task left directly in \MindAttic\Scheduler\ that the manifest no longer lists is
        unregistered. Subfolders (\MindAttic\Scheduler\<owner>\, used by runtime jobs) are left
        alone.
@@ -241,6 +246,17 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
         if ($null -ne $j.enabled -and $j.enabled -isnot [bool]) { throw "Job '$name': enabled must be true or false." }
         $enabled = $j.enabled -ne $false
 
+        # Mesh scope (M.SCHD-T150, docs/MESH_JOBS.md): machine (default), pinned to one machine, or mesh (one node per firing).
+        if ($null -ne $j.scope -and $j.scope -isnot [string]) { throw "Job '$name': scope must be ""machine"", ""pinned"" or ""mesh""." }
+        if ($null -ne $j.pin -and ($j.pin -isnot [string] -or [string]::IsNullOrWhiteSpace($j.pin))) { throw "Job '$name': pin must be a machine name." }
+        $pin = if ($j.pin) { ([string]$j.pin).Trim() } else { $null }
+        $scope = if ($j.scope) { ([string]$j.scope).Trim().ToLowerInvariant() } elseif ($pin) { 'pinned' } else { 'machine' }
+        if ($scope -notin 'machine', 'pinned', 'mesh') { throw "Job '$name': scope '$($j.scope)' isn't ""machine"", ""pinned"" or ""mesh""." }
+        if ($scope -eq 'pinned' -and -not $pin) { throw "Job '$name': a pinned job needs ""pin"": ""<machine>""." }
+        if ($scope -ne 'pinned' -and $pin) { throw "Job '$name': ""pin"" is only for a pinned job (its scope is $scope)." }
+        if ($scope -eq 'mesh' -and $keepRunning) { throw "Job '$name': a keepRunning daemon can't be a mesh job; a mesh job runs once per firing." }
+        if ($scope -eq 'mesh' -and $name.Length -gt 54) { throw "Job '$name': a mesh job's name has at most 54 characters (its SCHED_JOB: lease key)." }
+
         $jobs += [pscustomobject]@{
             Name             = $name
             Command          = [Environment]::ExpandEnvironmentVariables([string]$j.command)
@@ -253,6 +269,8 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
             Enabled          = $enabled
             IsAuto           = $isAuto
             Estimate         = $estimate
+            Scope            = $scope
+            Pin              = $pin
         }
     }
     , $jobs
@@ -444,6 +462,23 @@ function New-JobAction {
     New-ScheduledTaskAction @a
 }
 
+function Get-MeshMachine {
+    # This machine's name in the mesh, as the Orchestrator and the run wrapper name it (M.SCHD-T150): the Machine of
+    # %APPDATA%\MindAttic\Mesh\database.json, else the computer's name in lower case. Only Machine is read.
+    $file = Join-Path $env:APPDATA 'MindAttic\Mesh\database.json'
+    if (Test-Path -LiteralPath $file) {
+        try { $m = [string](Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).Machine } catch { $m = $null }
+        if (-not [string]::IsNullOrWhiteSpace($m)) { return $m.Trim() }
+    }
+    $env:COMPUTERNAME.ToLowerInvariant()
+}
+
+function Test-JobWrapped($Job, [string]$CliPath) {
+    # Whether New-JobAction runs $Job through the run wrapper, the only place a job's scope is checked at each firing.
+    $program = Resolve-JobProgram (Split-CommandLine $Job.Command).Program
+    (-not (Test-GuiProgram $program)) -and $Job.KeepRunning -ne $true -and [bool]$CliPath -and (Test-Path -LiteralPath $CliPath -PathType Leaf)
+}
+
 function Remove-EmptyTaskFolder([string]$Folder) {
     # Best effort: drop the old owner's folder once its last task has moved to Scheduler.
     $Folder = ConvertTo-TaskFolder $Folder
@@ -476,6 +511,18 @@ function Install-SchedulerJobs {
     # writes arrangement.json); a job with no slot shows its placeholder instead.
     $slots = Resolve-AutoSlots -Jobs $jobs -ArrangementPath $ArrangementPath -CliPath $CliPath -NoArrange:$WhatIfPreference
 
+    # A job's scope is checked by the run wrapper at each firing (M.SCHD-T150). A mesh job must go through it, or every node
+    # would run it; a pinned job that can't (a daemon, a GUI program, no wrapper installed) is registered disabled off its pin.
+    $machine = Get-MeshMachine
+    foreach ($job in $jobs) {
+        $job | Add-Member -NotePropertyName Wrapped -NotePropertyValue (Test-JobWrapped $job $CliPath) -Force
+        if ($job.Scope -eq 'mesh' -and -not $job.Wrapped) {
+            throw "Job '$($job.Name)' is a mesh job but wouldn't run through the run wrapper $CliPath (a GUI program, or the wrapper isn't installed), so every node would run it. Deploy the wrapper (run.ps1 -Redeploy) or change its scope."
+        }
+        $offPin = $job.Scope -eq 'pinned' -and -not [string]::Equals($job.Pin, $machine, [StringComparison]::OrdinalIgnoreCase)
+        $job | Add-Member -NotePropertyName OffPin -NotePropertyValue ($offPin -and -not $job.Wrapped) -Force
+    }
+
     # 1. Retire the old copies each job replaces.
     foreach ($job in $jobs) {
         foreach ($old in $job.Replaces) {
@@ -505,26 +552,36 @@ function Install-SchedulerJobs {
         }
         $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
             -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit $job.TimeLimit @settingsArgs
-        $description = if ($job.Description) { "$($job.Description)`n`n$script:ManagedMarker" } else { $script:ManagedMarker }
+        $scopeNote = switch ($job.Scope) {
+            'pinned' { "Pinned to $($job.Pin); on any other machine it is skipped (or, run outside the wrapper, kept disabled).`n`n" }
+            'mesh' { "Mesh job: one node per firing, the one granted its lease in the shared mesh database.`n`n" }
+            default { '' }
+        }
+        $description = if ($job.Description) { "$($job.Description)`n`n$scopeNote$script:ManagedMarker" } else { "$scopeNote$script:ManagedMarker" }
         Register-ScheduledTask -TaskPath $folder -TaskName $job.Name `
             -Action (New-JobAction $job -CliPath $CliPath) -Trigger @(New-JobTriggers -Job $job -Slots $slots) `
             -Principal $principal -Settings $settings -Description $description -Force | Out-Null
         $note = if ($job.IsAuto) { " (auto, $($slots[$job.Name]))" } else { '' }
+        if ($job.Scope -eq 'pinned') { $note += " (pinned to $($job.Pin))" } elseif ($job.Scope -eq 'mesh') { $note += ' (mesh)' }
         Write-Output "  registered $folder$($job.Name)$note"
 
         # Enabled is part of the manifest, not left at the registration default: a job the
         # manifest (or the dashboard, via the manifest) says is disabled must stay disabled
-        # across reinstalls, and one re-enabled in the manifest must come back.
-        if ($job.Enabled) { Enable-ScheduledTask -TaskPath $folder -TaskName $job.Name | Out-Null }
+        # across reinstalls, and one re-enabled in the manifest must come back. A pinned job the
+        # run wrapper can't skip stays disabled on every machine but its pin (M.SCHD-T150).
+        $enabled = $job.Enabled -and -not $job.OffPin
+        if ($enabled) { Enable-ScheduledTask -TaskPath $folder -TaskName $job.Name | Out-Null }
         else {
+            if ($job.OffPin) { Stop-ScheduledTask -TaskPath $folder -TaskName $job.Name -ErrorAction SilentlyContinue }
             Disable-ScheduledTask -TaskPath $folder -TaskName $job.Name | Out-Null
-            Write-Output "  disabled $folder$($job.Name)"
+            $why = if ($job.Enabled) { " (pinned to $($job.Pin), not $machine)" } else { '' }
+            Write-Output "  disabled $folder$($job.Name)$why"
         }
 
         # A daemon shouldn't wait for the next logon, least of all right after its old task was
         # stopped above. Not a disabled one, though: starting it would run a daemon the manifest
         # switched off (or fail on the disabled task and abort the rest of the install).
-        if ($job.KeepRunning -and $job.Enabled) {
+        if ($job.KeepRunning -and $enabled) {
             $state = (Get-ScheduledTask -TaskPath $folder -TaskName $job.Name).State
             if ($state -ne 'Running' -and $PSCmdlet.ShouldProcess("$folder$($job.Name)", 'start')) {
                 Start-ScheduledTask -TaskPath $folder -TaskName $job.Name

@@ -3,6 +3,8 @@
   "jobs": [
     {
       "name": "Automata.Tick",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Automata heartbeat: resumes parked runs and runs whatever is due. Runs only while you are logged on, because browser lanes cannot render in session 0.",
       "command": "\"%MINDATTIC_RELEASE%Automata\\automata-runner.exe\" tick",
       "schedule": [
@@ -13,6 +15,8 @@
     },
     {
       "name": "IdiotProof.ResearchScan",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof research scan: one pass an hour, run in the IdiotProof Hub (`idiotproof research scan`), the one process that talks to Alpaca and the database. Needs the Hub service running.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.ResearchScan -Run \"research scan\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -22,6 +26,8 @@
     },
     {
       "name": "IdiotProof.MomentumCollect",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: imports Momentum.'s new videos and extracts their picks, through the Hub. Local (Central) times; in ET: 07:00, 08:00, 08:45, 19:15, 20:00, 20:45, 21:30, 22:30.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.MomentumCollect -Run \"momentum import; momentum extract\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -30,6 +36,8 @@
     },
     {
       "name": "IdiotProof.MomentumVerify",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: checks Momentum.'s finished sessions against Alpaca bars and rewrites the claims report, through the Hub. 19:10 Central = 20:10 ET.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.MomentumVerify -Run \"momentum verify; momentum report\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -38,6 +46,8 @@
     },
     {
       "name": "IdiotProof.GapperRadar",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: ranks the next session's possible gappers (gapper study signs plus Momentum.'s picks) into the 'Gapper radar' Alpaca paper watchlist and saves the list under D:\\IdiotProofData\\radar, through the Hub. In ET: 20:20, 21:45, 22:45, 08:55.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.GapperRadar -Run \"gapper radar --top 50 --watchlist 'Gapper radar' --save\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -46,6 +56,8 @@
     },
     {
       "name": "IdiotProof.MomentumArm",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof paper forward test (amendment 04): at 09:29 ET arms one 1-share Paper strategy per Momentum. pick (premarket-high break), through the Hub; never Live. It skips weekends and NYSE holidays and does nothing after the 15:30 ET entry window, so a late catch-up run is harmless.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.MomentumArm -Run \"gapper momentum-arm --activate\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -54,6 +66,8 @@
     },
     {
       "name": "IdiotProof.MomentumExpire",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: after the close (16:05 ET) deactivates the day's flat Momentum pick paper strategies, so a day's premarket-high levels never carry into the next session, through the Hub.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\scheduled-job.ps1\" -Job IdiotProof.MomentumExpire -Run \"gapper momentum-arm --expire\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -62,6 +76,8 @@
     },
     {
       "name": "IdiotProof.GapperRetire",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: at 09:45 ET, after every gapper's 09:28 sell-by, soft-deletes (reversible) the day's flat Paper gapper strategies so none trades the next session on a stale signal; one still booking a position is retried next run (IP-T590). Log: scheduler-jobs.log.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\retire-gappers.ps1\"",
       "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
@@ -70,6 +86,8 @@
     },
     {
       "name": "IdiotProof.DataMirror",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "IdiotProof: mirrors D:\\IdiotProofData (gapper-study bars, SEC company facts, FINRA, halts, radar, momentum; ~35 GB) to R:\\Backup\\IdiotProofData with robocopy /MIR, only what changed, build scratch folders skipped (IP-T581). Overnight, at the slot Scheduler.Arrange gives it; the overnight lock keeps it from overlapping the Launcher backup or any other arranged job. Log: scheduler-jobs.log.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\mirror-data.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%IdiotProof",
@@ -79,6 +97,8 @@
     },
     {
       "name": "JellyFinPoster.Refresh",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Refreshes the Jellyfin Movies/TV Shows library artwork from trending TMDB titles, nightly at the slot Scheduler.Arrange gives it; a missed run catches up on the next wake or logon.",
       "command": "pythonw \"%MINDATTIC_WORKSPACE%JellyFinPoster\\jellyfin_poster.py\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%JellyFinPoster",
@@ -88,6 +108,7 @@
     },
     {
       "name": "Orchestrator.Daemon",
+      "scope": "machine",
       "description": "MindAttic Orchestrator daemon: started at logon and kept running (no time limit, restarted if it fails). Windowless; the dashboard finds it through its mutex.",
       "command": "\"%MINDATTIC_RELEASE%MindAttic.Orchestrator\\MindAttic.Orchestrator.exe\" --daemon",
       "workingDirectory": "%MINDATTIC_RELEASE%MindAttic.Orchestrator",
@@ -97,6 +118,7 @@
     },
     {
       "name": "UnstuckTaskbar",
+      "scope": "machine",
       "description": "UnstuckTaskbar tray icon and global hotkey for /unstuck: started at logon and kept running (no time limit, restarted if it fails).",
       "command": "\"%MINDATTIC_RELEASE%Unstuck\\UnstuckTaskbar.exe\"",
       "workingDirectory": "%MINDATTIC_RELEASE%Unstuck",
@@ -106,6 +128,7 @@
     },
     {
       "name": "Lghub.LeakGuard",
+      "scope": "machine",
       "description": "Restarts Logitech G HUB's lghub_agent once it leaks past 2 GB of private memory, hourly (lghub_system_tray relaunches it within seconds). Restarts are logged to %LOCALAPPDATA%\\MindAttic\\Scheduler\\lghub-agent-restarts.log.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts\\restart-lghub-agent.ps1\" -LimitGB 2",
       "schedule": { "every": "01:00:00" },
@@ -114,6 +137,8 @@
     },
     {
       "name": "Convergence.Nightly",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Convergence (formerly GridGame Gaiden) nightly run (owner 2026-11-17: tests and telemetry overnight, never during the working day): the full test suite on a clean origin/main copy, bot balance soaks, a dev build and an endless telemetry run with its report, and a fix ticket per new failing test. Overnight, at the slot Scheduler.Arrange gives it. Logs and summary.md land in Convergence.Game/artifacts/nightly/<date>.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%Convergence.Game\\tools\\nightly.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%Convergence.Game",
@@ -124,6 +149,8 @@
     },
     {
       "name": "Azure.BackupNightly",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Azure SQL backup, nightly tier (MAT-T147, docs/ops/azure-migration/BACKUP.md): a full export (bacpac) of every always-on DTU database (IdiotProof, ClaudeActivity, MindAttic.Tickets, MindAttic.Orchestrator and any other Basic/Standard database on the server) to R:\\Backup\\MindAttic\\azure, to blob db-backups/bacpac and, off Azure, to the mindattic.com hosting account over FTPS (/Backups/azure, MAT-T156), each checked offline. Retention on all three: 30 days rolling, never fewer than the newest 2 per database. An FTP failure does not fail the backup (exit code 2, reported in the log). Overnight, at the slot Scheduler.Arrange gives it. Logs: R:\\Backup\\MindAttic\\azure\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration\\Backup-Scheduled.ps1\" -Tier AlwaysOn -KeepDays 30 -KeepMinimum 2",
       "workingDirectory": "%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration",
@@ -134,6 +161,7 @@
     },
     {
       "name": "Sql.BackupLocalNightly",
+      "scope": "machine",
       "description": "Local SQL Server backup, nightly (M.SCHD-T73; replaces the Azure backups since the databases moved back to this PC, MAT-T255): native BACKUP DATABASE WITH CHECKSUM (compressed where the edition allows), then RESTORE VERIFYONLY, of every online read-write database on LocalDB and the full local SQL Server, to R:\\Backup\\MindAttic\\sql\\<instance>\\<db>. Keeps a trailing 7 days, never fewer than the newest per database. Frozen *_Local_<date> copies and scratch test databases are skipped. Overnight, at the slot Scheduler.Arrange gives it. Logs: R:\\Backup\\MindAttic\\sql\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts\\Backup-LocalSql.ps1\" -KeepDays 7",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts",
@@ -143,6 +171,8 @@
     },
     {
       "name": "Database.SyncToRemote",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Syncs the local SQL Server databases to their remote copies (M.SCHD-T60; the Hetzner host once it exists): mindattic-scheduler dbsync. Change Tracking watermark captured at each run's START, so rows written during a run are caught by the next; unchanged databases are skipped; the first run (and a missing or empty target, whose schema is bootstrapped) copies everything. Never alters a schema. DISABLED until the remote host is up and dbsync.json names its targets (README, Database sync). Overnight, at the slot Scheduler.Arrange gives it. Log: %LOCALAPPDATA%\\MindAttic\\Scheduler\\dbsync.log.",
       "command": "\"%MINDATTIC_RELEASE%MindAttic.Scheduler\\mindattic-scheduler.exe\" dbsync",
       "workingDirectory": "%MINDATTIC_RELEASE%MindAttic.Scheduler",
@@ -153,6 +183,8 @@
     },
     {
       "name": "Prose.GLMZ.Wiki.Sync",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Keeps the GLMZ wiki (mindattic.com/glmz) and the Prose database in step, by push (PRS-T1064; was every 5 minutes, PRS-T1049, and nightly before that, M.SCHD-T40). Started at logon and kept running: Prose tools/wiki/wiki-watch.ps1 -Daemon is woken within seconds by the Prose Hub's change stamp (written after every save that changes what the wiki shows) and looks at the wiki for people's edits every minute (one API call; the wiki's host cannot call this PC). Prose changed: once writing has been quiet 2 minutes (at most 30), it reconciles, then runs sync-wiki.ps1. The wiki changed: wikireconcile.py turns the edits into proposals on GLMZ Wiki:Reconciliation and holds those pages. A full sync and check still run once a day. Logs: watch.log, sync.log, out\\reconcile.md in %LOCALAPPDATA%\\MindAttic\\Prose\\wiki\\glmz.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%Prose\\tools\\wiki\\wiki-watch.ps1\" -Universe glmz -Daemon",
       "workingDirectory": "%MINDATTIC_WORKSPACE%Prose",
@@ -161,6 +193,7 @@
     },
     {
       "name": "MindAttic.Docs.Wiki.Sync",
+      "scope": "mesh",
       "description": "Keeps the MindAttic Docs wiki (mindattic.com/wiki/docs) in step with every repo's docs (MAT-T353, MAT-T352). Every 5 minutes Prose tools/wiki/sync-docs-wiki.ps1 compares every public repo's README.md + docs/ (one GitHub query) with what MindAttic.Docs was built from and, when one changed, starts an incremental MindAttic.Docs rebuild; it also fetches MindAttic.Docs and, when origin/main has a commit not yet synced (or the last full pass is a day old), runs md2wiki.py: secret scan, markdown to wikitext, push only changed pages, delete pages gone upstream, put llms.txt live. A no-change tick is one git fetch plus one GitHub query. Logs: sync.log, out\\secret-scan.txt in %LOCALAPPDATA%\\MindAttic\\Prose\\wiki\\docs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%Prose\\tools\\wiki\\sync-docs-wiki.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%Prose",
@@ -169,6 +202,8 @@
     },
     {
       "name": "Azure.BackupWeekly",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Azure SQL backup, weekly and large tiers (MAT-T147, docs/ops/azure-migration/BACKUP.md). Runs every night but exports a free-offer serverless database at most once every 7 days (the four over 2 GB - Prose, IdiotProof_History, IdiotProof_Research_GAP, IdiotProof_Research_T375 - every 28 days), and never one that is paused and unchanged since its last export, so paused databases are not woken and the 100,000 vCore-second monthly allowance is kept for real work. Same three destinations (disk, blob, FTP), offline check and retention as Azure.BackupNightly: 30 days rolling, never fewer than the newest 2 per database (MAT-T156). Overnight, at the slot Scheduler.Arrange gives it; most nights export little, but a night the large databases are due runs for hours. Logs: R:\\Backup\\MindAttic\\azure\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration\\Backup-Scheduled.ps1\" -Tier Serverless,Large -ServerlessEveryDays 7 -LargeEveryDays 28 -KeepDays 30 -KeepMinimum 2",
       "workingDirectory": "%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration",
@@ -179,6 +214,8 @@
     },
     {
       "name": "Azure.RestoreDrill",
+      "scope": "pinned",
+      "pin": "snowcrash",
       "description": "Azure SQL restore drill, monthly (MAT-T156, docs/ops/azure-migration/BACKUP.md): for every always-on database, downloads its newest export from the off-Azure FTP copy, checks its SHA-256, imports it into a scratch database on LocalDB (the full local SQL Server is not needed), checks the restored row total against the package and compares every table with the live database, then drops the scratch. The Scheduler has no monthly trigger, so it starts every Sunday at 06:30 and the script skips a database drilled less than 28 days ago. Serverless databases are not drilled here (a comparison would wake them); run Test-BackupRestore.ps1 by hand for those. Logs: R:\\Backup\\MindAttic\\azure\\logs\\restore-drill-*.log.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration\\Test-BackupRestore.ps1\" -AlwaysOn -From Ftp -EveryDays 28",
       "workingDirectory": "%MINDATTIC_WORKSPACE%docs\\ops\\azure-migration",
@@ -188,6 +225,7 @@
     },
     {
       "name": "Orchestrator.Mesh.Backup",
+      "scope": "mesh",
       "description": "Mesh shared databases, nightly (M.ORCH-T2594, M.ORCH-T2634; MindAttic.Orchestrator docs/MESH_OPERATIONS.md): pulls a fresh full backup of MindAttic.Tickets and MindAttic.Mesh from the shared server over the backup key's forced command, plus its newest log backups, checks each with RESTORE VERIFYONLY, sets the server's log backup interval and retention from the Orchestrator's settings, and prunes files older than MeshBackupKeepDays. Files and mesh-backup.log: %MINDATTIC_TEMP%Backup\\MindAttic\\mesh.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-pull.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
@@ -196,6 +234,7 @@
     },
     {
       "name": "Orchestrator.Mesh.LogPull",
+      "scope": "mesh",
       "description": "Mesh shared databases, log backups (M.ORCH-T2634): every 15 minutes pulls the log backups the shared server took since the last pull (mesh-backup-pull.ps1 -LogsOnly), so a lost server costs at most about the server's log interval plus this one. Logs only failures to mesh-backup.log.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-pull.ps1\" -LogsOnly",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
@@ -204,6 +243,7 @@
     },
     {
       "name": "Orchestrator.Mesh.RestoreTest",
+      "scope": "mesh",
       "description": "Mesh shared databases, nightly restore test (M.ORCH-T2634): restores the newest pulled full backup and the log backups after it into MindAttic.RestoreTest.Tickets / .Mesh on this PC's SQL Server, runs DBCC CHECKDB, compares every table's row count with the shared server, drops the scratch databases and logs RESTORE OK or RESTORE FAIL to mesh-backup.log. A failure is texted and mailed through Psst. Never touches the read-only MindAttic.Tickets rollback database.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-restore-test.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
@@ -212,6 +252,7 @@
     },
     {
       "name": "Tickets.Reconcile",
+      "scope": "mesh",
       "description": "Ticket database nightly reconcile (M.TIX-T416): rebuilds data/Tickets.db whole from SQL Server, checks row counts and every ticket's checksum against it, rebuilds or reorganizes fragmented indexes and updates statistics. Exits non-zero on a mismatch.",
       "command": "\"%USERPROFILE%\\.dotnet\\tools\\tickets.exe\" db reconcile",
       "workingDirectory": "%MINDATTIC_WORKSPACE%",
@@ -220,6 +261,7 @@
     },
     {
       "name": "Scheduler.Arrange",
+      "scope": "machine",
       "description": "Arranges tonight's overnight jobs (M.SCHD-T42): mindattic-scheduler arrange keeps the \"daily\": \"auto\" slots in %LOCALAPPDATA%\\MindAttic\\Scheduler\\arrangement.json, re-placing them from each job's measured run time (else its estimate) only when something is wrong - a new or removed job, two starts colliding, or a predicted finish after 08:00 - then reruns install.ps1 so Task Scheduler has the new times. Pinned at 23:30, before the window it arranges.",
       "command": "\"%MINDATTIC_RELEASE%MindAttic.Scheduler\\mindattic-scheduler.exe\" arrange",
       "schedule": { "daily": "23:30" },

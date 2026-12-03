@@ -34,6 +34,11 @@ it there:
 
 The cost is a firing that exits at once on the other nodes (exit 0, not recorded as a run, one line in `mesh-jobs.log`).
 
+The exception is a job install.ps1 doesn't run through the wrapper: a `keepRunning` daemon (Prose.GLMZ.Wiki.Sync) or a
+GUI-subsystem program. Nothing could skip it at firing time, so install.ps1 registers it **disabled** on every machine
+but its pin. For the same reason a mesh job must run through the wrapper: install.ps1 refuses a mesh job that is a
+daemon, a GUI program, or on a node with no wrapper installed.
+
 ## Mesh jobs: one fenced lease per firing
 
 A mesh job's firing goes to whichever node first takes its lease, a row of the Orchestrator's `mesh_claims` table keyed
@@ -93,17 +98,14 @@ it, logs it, or keeps a copy.
 No new table and no DDL. The lease is a `mesh_claims` row, and `mesh_claims`, `mesh_state` and `mesh_meta` are the
 Orchestrator's mesh schema v4, already on the shared server and every node. The Scheduler never creates or alters them.
 
-The Orchestrator side still needs (M.SCHD-T153, waiting for that repo to be free):
-
-- its daemon's lease pass (`MeshLeases.Pass`) and the peers view (`MeshPeers.Read`) skip `SCHED_JOB:` keys as they skip
-  `DUMP_COMMIT:`. Until then the daemon leaves a fresh mesh job lease alone (granted within 20 leases, 200 minutes by
-  default) and releases an older one it holds, which only matters to a mesh job running longer than that; the dashboard
-  lists a running mesh job among the claims;
-- setup-node and the node installer install the Scheduler on every node.
+On the Orchestrator side (M.SCHD-T153: M.ORCH-T2675, M.ORCH-T2676), the daemon's lease pass (`MeshLeases.Pass`) and the
+peers view (`MeshPeers.Read`) skip `SCHED_JOB:` keys as they skip `DUMP_COMMIT:`, and setup-node (so the node installer)
+deploys the Scheduler on every node and runs its install.ps1. On a node running an Orchestrator older than that, the
+daemon leaves a mesh job lease alone for its first 200 minutes (20 leases) only.
 
 ## Rollout
 
 1. M.SCHD-T151: the scope model, the lease, `run` honouring scope, these settings, this note, tests.
-2. M.SCHD-T152: `scope`/`pin` on every job in `jobs.json`, and install.ps1 validating them (after M.SCHD-T148).
+2. M.SCHD-T152: `scope`/`pin` on every job in `jobs.json`, and install.ps1 validating and enforcing them.
 3. M.SCHD-T153: the Orchestrator changes above.
-4. Install on each node; run `/test` on the main rig first.
+4. Each node picks the Scheduler up at its next setup-node run.
