@@ -187,6 +187,30 @@
       "enabled": false
     },
     {
+      "name": "Orchestrator.Mesh.Backup",
+      "description": "Mesh shared databases, nightly (M.ORCH-T2594, M.ORCH-T2634; MindAttic.Orchestrator docs/MESH_OPERATIONS.md): pulls a fresh full backup of MindAttic.Tickets and MindAttic.Mesh from the shared server over the backup key's forced command, plus its newest log backups, checks each with RESTORE VERIFYONLY, sets the server's log backup interval and retention from the Orchestrator's settings, and prunes files older than MeshBackupKeepDays. Files and mesh-backup.log: %MINDATTIC_TEMP%Backup\\MindAttic\\mesh.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-pull.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
+      "schedule": { "daily": "03:15" },
+      "timeLimit": "01:00:00"
+    },
+    {
+      "name": "Orchestrator.Mesh.LogPull",
+      "description": "Mesh shared databases, log backups (M.ORCH-T2634): every 15 minutes pulls the log backups the shared server took since the last pull (mesh-backup-pull.ps1 -LogsOnly), so a lost server costs at most about the server's log interval plus this one. Logs only failures to mesh-backup.log.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-pull.ps1\" -LogsOnly",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
+      "schedule": { "every": "00:15:00" },
+      "timeLimit": "00:10:00"
+    },
+    {
+      "name": "Orchestrator.Mesh.RestoreTest",
+      "description": "Mesh shared databases, nightly restore test (M.ORCH-T2634): restores the newest pulled full backup and the log backups after it into MindAttic.RestoreTest.Tickets / .Mesh on this PC's SQL Server, runs DBCC CHECKDB, compares every table's row count with the shared server, drops the scratch databases and logs RESTORE OK or RESTORE FAIL to mesh-backup.log. A failure is texted and mailed through Psst. Never touches the read-only MindAttic.Tickets rollback database.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-restore-test.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
+      "schedule": { "daily": "04:00" },
+      "timeLimit": "01:00:00"
+    },
+    {
       "name": "Tickets.Reconcile",
       "description": "Ticket database nightly reconcile (M.TIX-T416): rebuilds data/Tickets.db whole from SQL Server, checks row counts and every ticket's checksum against it, rebuilds or reorganizes fragmented indexes and updates statistics. Exits non-zero on a mismatch.",
       "command": "\"%USERPROFILE%\\.dotnet\\tools\\tickets.exe\" db reconcile",
