@@ -124,4 +124,38 @@ public sealed class JobScopeTests
         Assert.That((gate.Run, gate.ExitCode), Is.EqualTo((false, JobGate.MeshUnreachable)));
         Assert.That(waits, Is.EqualTo(new[] { TimeSpan.FromSeconds(7), TimeSpan.FromSeconds(7) }));
     }
+
+    [TestCase("snowcrash")]
+    [TestCase("SNOWCRASH")]
+    [TestCase(" SnowCrash ")]
+    public void ASkipHeldByThisMachineSaysItAlreadyRanHere(string holder)
+    {
+        var at = new DateTime(2026, 12, 4, 10, 17, 0, DateTimeKind.Utc);
+        var local = $"{at.ToLocalTime():HH:mm}";
+        var ran = new MeshJobLease.Claim(false, 0, holder, at, false);
+        Assert.That(ran.Skip("Docs.Sync", "snowcrash"), Is.EqualTo($"Docs.Sync already ran here at {local} this firing; skipped"));
+        var running = ran with { Running = true };
+        Assert.That(running.Skip("Docs.Sync", "snowcrash"), Is.EqualTo($"Docs.Sync is already running here (since {local}) this firing; skipped"));
+    }
+
+    [Test]
+    public void ASkipHeldByAnotherMachineNamesIt()
+    {
+        var at = new DateTime(2026, 12, 4, 10, 17, 0, DateTimeKind.Utc);
+        var claim = new MeshJobLease.Claim(false, 0, "laptop", at, false);
+        Assert.That(claim.Skip("Docs.Sync", "snowcrash"), Is.EqualTo($"Docs.Sync ran on laptop at {at.ToLocalTime():HH:mm}; skipped here"));
+        Assert.That((claim with { Holder = null }).Skip("Docs.Sync", "snowcrash"), Does.StartWith("Docs.Sync ran on another node"));
+    }
+
+    [Test]
+    public void TheFiringWindowIsAtMostHalfTheShortestInterval()
+    {
+        var settings = new SchedulerVaultSettings { MeshFiringWindowMinutes = 10 };
+        Assert.That(MeshJobLease.FiringWindow(null, settings), Is.EqualTo(TimeSpan.FromMinutes(10)));
+        Assert.That(MeshJobLease.FiringWindow([new ScheduleEntry { Daily = "02:00" }, new ScheduleEntry { AtLogon = true }], settings),
+            Is.EqualTo(TimeSpan.FromMinutes(10)));
+        Assert.That(MeshJobLease.FiringWindow([new ScheduleEntry { Every = "00:05:00" }, new ScheduleEntry { AtLogon = true }], settings),
+            Is.EqualTo(TimeSpan.FromSeconds(150)));
+        Assert.That(MeshJobLease.FiringWindow([new ScheduleEntry { Every = "01:00:00" }], settings), Is.EqualTo(TimeSpan.FromMinutes(10)));
+    }
 }

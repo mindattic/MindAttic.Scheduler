@@ -60,6 +60,7 @@ kept), so a skip can say where it ran:
 ```
 2026-12-03 02:00:04 -05:00 Orchestrator.Mesh.Backup ran on snowcrash at 02:00; skipped here
 2026-12-03 02:00:03 -05:00 Tickets.Reconcile is running on laptop (since 02:00); skipped here
+2026-12-03 02:00:41 -05:00 Orchestrator.Mesh.Backup already ran here at 02:00 this firing; skipped
 ```
 
 If the winner dies mid-run it stops renewing: once the lease and the grace have passed (counted from the later of the
@@ -81,7 +82,7 @@ recorded in the run log, so durations and last results stay those of real runs.
 |---|---|---|
 | `MeshLeaseMinutes` | 10 | How long a running node holds the lease before it must renew (renewed every third of it). |
 | `MeshGraceMinutes` | 5 | After a lapsed lease (or an outage), how long before another node may take the job. |
-| `MeshFiringWindowMinutes` | 10 | After a grant, how long no node is granted the job again. Keep it under the job's shortest interval. |
+| `MeshFiringWindowMinutes` | 10 | After a grant, how long no node is granted the job again. A job with an `every` interval uses at most half its shortest interval, so its next firing on the same machine is never taken for the same one (M.SCHD-T157). |
 | `MeshClaimRetries` | 3 | More attempts when the shared database is unreachable (also the lost-answer resends). |
 | `MeshClaimRetryDelaySeconds` | 30 | Wait between those attempts. |
 | `MeshConnectTimeoutSeconds` | 5 | One connect to the shared database. |

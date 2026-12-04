@@ -81,9 +81,9 @@ public sealed class JobGate : IDisposable
         {
             try
             {
-                var claim = lease.Take(job);
+                var claim = lease.Take(job, MeshJobLease.FiringWindow(entry.Schedule, settings));
                 if (claim.Granted) return new(job, true, null, 0, note, lease, claim.Generation);
-                var why = claim.Skip(job);
+                var why = claim.Skip(job, lease.Machine);
                 note(why);
                 return new(job, false, why, 0, note);
             }

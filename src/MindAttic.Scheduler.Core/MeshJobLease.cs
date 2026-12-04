@@ -41,10 +41,15 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
     /// <summary>A claim's answer: <see cref="Granted"/> with its <see cref="Generation"/>, or who has this firing.</summary>
     public sealed record Claim(bool Granted, long Generation, string? Holder, DateTime? GrantedAt, bool Running)
     {
-        /// <summary>Why this node skips the job: running or already run on another node, or run here this firing.</summary>
-        public string Skip(string job)
+        /// <summary>Why this node skips the job: running or already run on another node, or run here this firing. A holder that
+        /// is <paramref name="here"/> (case ignored) is this machine's own earlier copy of the firing, and the line says so.</summary>
+        public string Skip(string job, string? here = null)
         {
             var time = GrantedAt is { } g ? $"{DateTime.SpecifyKind(g, DateTimeKind.Utc).ToLocalTime():HH:mm}" : null;
+            if (here is not null && string.Equals(Holder?.Trim(), here.Trim(), StringComparison.OrdinalIgnoreCase))
+                return Running
+                    ? $"{job} is already running here" + (time is null ? "" : $" (since {time})") + " this firing; skipped"
+                    : $"{job} already ran here" + (time is null ? "" : $" at {time}") + " this firing; skipped";
             var where = Holder ?? "another node";
             return Running
                 ? $"{job} is running on {where}" + (time is null ? "" : $" (since {time})") + "; skipped here"
@@ -87,15 +92,29 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
         return key;
     }
 
-    /// <summary>Asks for <paramref name="job"/>'s lease for this firing. Throws <see cref="SqlException"/> when the shared
-    /// database can't be reached; a lost answer is retried under the same request ID up to the claim retries.</summary>
-    public Claim Take(string job)
+    /// <summary>The firing window of a job with <paramref name="schedule"/>: the firing-window setting, but never more than half
+    /// the job's shortest <c>every</c> interval, so the next firing on the same machine is a new firing even when this one was
+    /// granted late (after claim retries) and the window setting is longer than the interval.</summary>
+    public static TimeSpan FiringWindow(IEnumerable<ScheduleEntry>? schedule, SchedulerVaultSettings settings)
+    {
+        var window = TimeSpan.FromMinutes(Math.Max(1, settings.MeshFiringWindowMinutes));
+        foreach (var e in schedule ?? [])
+            if (TimeSpan.TryParse(e.Every, out var every) && every > TimeSpan.Zero && every / 2 < window)
+                window = every / 2;
+        return window < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : window;
+    }
+
+    /// <summary>Asks for <paramref name="job"/>'s lease for this firing, which lasts <paramref name="window"/> (the
+    /// firing-window setting when null). Throws <see cref="SqlException"/> when the shared database can't be reached; a lost
+    /// answer is retried under the same request ID up to the claim retries.</summary>
+    public Claim Take(string job, TimeSpan? window = null)
     {
         var requestId = Guid.NewGuid().ToString("N");
+        var windowSeconds = (int)Math.Max(1, (window ?? FiringWindow(null, settings)).TotalSeconds);
         for (var attempt = 0; ; attempt++)
         {
             var sent = false;
-            try { return TakeOnce(KeyOf(job), requestId, ref sent); }
+            try { return TakeOnce(KeyOf(job), requestId, windowSeconds, ref sent); }
             catch (SqlException) when (sent && attempt < Math.Max(0, settings.MeshClaimRetries)) { }
         }
     }
@@ -127,11 +146,11 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
             (holder = @m AND request_id = @rid AND generation >= @floor)
             OR ((holder IS NULL OR generation < @floor OR expires IS NULL OR expires <= renewed
                     OR DATEADD(MINUTE, @grace, CASE WHEN @recovered > expires THEN @recovered ELSE expires END) < @now)
-                AND (granted IS NULL OR generation < @floor OR granted <= DATEADD(MINUTE, -@window, @now))));
+                AND (granted IS NULL OR generation < @floor OR granted <= DATEADD(SECOND, -@window, @now))));
         SELECT holder, granted, CASE WHEN holder IS NOT NULL AND expires > renewed THEN 1 ELSE 0 END FROM dbo.mesh_claims WHERE ticket = @t;
         """;
 
-    private Claim TakeOnce(string key, string requestId, ref bool sent)
+    private Claim TakeOnce(string key, string requestId, int windowSeconds, ref bool sent)
     {
         using var c = Open();
         using var cmd = c.CreateCommand();
@@ -142,7 +161,7 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
         cmd.Parameters.AddWithValue("@owner", Owner);
         cmd.Parameters.AddWithValue("@lease", Math.Max(1, settings.MeshLeaseMinutes));
         cmd.Parameters.AddWithValue("@grace", Math.Max(0, settings.MeshGraceMinutes));
-        cmd.Parameters.AddWithValue("@window", Math.Max(1, settings.MeshFiringWindowMinutes));
+        cmd.Parameters.AddWithValue("@window", windowSeconds);
         sent = true;
         using var r = cmd.ExecuteReader();
         if (r.Read()) return new(true, r.GetInt64(0), machine, null, true);

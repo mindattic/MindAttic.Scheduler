@@ -26,7 +26,7 @@ public sealed class SchedulerVaultSettings
     public int MeshGraceMinutes { get; set; } = 5;
 
     [Setting("Mesh job firing window (minutes)", Group = "Mesh jobs", Order = 3,
-        Help = "Once a node has started a mesh job, no other node starts it again for this long, so every node's copy of the same firing runs it once. Keep it shorter than the job's shortest interval.")]
+        Help = "Once a node has started a mesh job, no other node starts it again for this long, so every node's copy of the same firing runs it once. A job that repeats uses at most half its shortest interval.")]
     [SettingRange(1, 1440)]
     public int MeshFiringWindowMinutes { get; set; } = 10;
 
