@@ -90,8 +90,10 @@ recorded in the run log, so durations and last results stay those of real runs.
 
 The lease reads the Orchestrator's `%APPDATA%\MindAttic\Mesh\database.json` (`SqlServer`, `Machine`;
 `MINDATTIC_MESH_SQLSERVER` overrides the connection). setup-node writes that file with the server certificate pinned
-(`server-cert.pem`, `TrustServerCertificate=False`) and the credentials from the node's Vault; the Scheduler never prints
-it, logs it, or keeps a copy.
+(`server-cert.pem`, `TrustServerCertificate=False`) and the login's password sealed beside it in `sql-login.json`
+(`Login`, `Protected` = DPAPI for this Windows user, M.SCHD-T154): a connection string with a `User ID` and no `Password`
+gets the password in memory when the sealed login is that user, and one that already holds its password is used as
+written. The Scheduler never prints it, logs it, or keeps a copy.
 
 ## Schema
 

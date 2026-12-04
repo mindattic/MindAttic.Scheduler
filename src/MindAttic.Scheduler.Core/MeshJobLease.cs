@@ -16,7 +16,8 @@ namespace MindAttic.Scheduler.Core;
 /// leaves its row with <c>expires = renewed</c> and its holder named, so a skip can say where it ran; a node that died mid-run
 /// stops renewing, and after the lease and the grace the next firing (or a retry) may run elsewhere.</para>
 /// <para>The config is the Orchestrator's (<c>%APPDATA%\MindAttic\Mesh\database.json</c>, <c>SqlServer</c> and <c>Machine</c>):
-/// setup-node writes it with the server's certificate pinned and the credentials from this machine's Vault. No config is a mesh
+/// setup-node writes it with the server's certificate pinned and the login's password sealed beside it in <c>sql-login.json</c>
+/// (<see cref="MeshSqlLogin"/>, M.SCHD-T154). No config is a mesh
 /// of one: every job runs here.</para>
 /// </summary>
 public sealed class MeshJobLease(string connection, string machine, SchedulerVaultSettings settings)
@@ -35,6 +36,8 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
 
     public string Machine => machine;
 
+    internal string Connection => connection;
+
     /// <summary>A claim's answer: <see cref="Granted"/> with its <see cref="Generation"/>, or who has this firing.</summary>
     public sealed record Claim(bool Granted, long Generation, string? Holder, DateTime? GrantedAt, bool Running)
     {
@@ -50,14 +53,17 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
     }
 
     /// <summary>This machine's name in the mesh and its lease client; the lease is null when this machine isn't in a mesh.
-    /// The name is the config's <c>Machine</c>, else this computer's name in lower case, as the Orchestrator names it.</summary>
-    public static (string Machine, MeshJobLease? Lease) ForThisMachine(SchedulerVaultSettings settings, string? path = null)
+    /// The name is the config's <c>Machine</c>, else this computer's name in lower case, as the Orchestrator names it. A connection
+    /// string without its password gets it from the sealed login beside the config (<see cref="MeshSqlLogin"/>); tests pass a fake
+    /// <paramref name="unprotect"/>.</summary>
+    public static (string Machine, MeshJobLease? Lease) ForThisMachine(SchedulerVaultSettings settings, string? path = null,
+        Func<byte[], byte[]?>? unprotect = null)
     {
         string? connection = Environment.GetEnvironmentVariable(EnvVar);
         string? name = null;
+        var file = path ?? ConfigPath;
         try
         {
-            var file = path ?? ConfigPath;
             if (File.Exists(file))
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(file));
@@ -68,6 +74,7 @@ public sealed class MeshJobLease(string connection, string machine, SchedulerVau
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        connection = MeshSqlLogin.Fill(connection, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, MeshSqlLogin.FileName), unprotect);
         var me = string.IsNullOrWhiteSpace(name) ? Environment.MachineName.ToLowerInvariant() : name.Trim();
         return (me, string.IsNullOrWhiteSpace(connection) ? null : new MeshJobLease(connection, me, settings));
     }
