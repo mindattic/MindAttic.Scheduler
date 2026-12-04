@@ -251,6 +251,24 @@
       "timeLimit": "01:00:00"
     },
     {
+      "name": "Orchestrator.Mesh.BackupLog",
+      "scope": "machine",
+      "description": "Mesh shared databases on a Windows node, log backups (M.ORCH-T2720; the Windows side of the Linux server's mesh-backup-log timer): on the node whose %APPDATA%\\MindAttic\\Mesh\\database.json points at itself, backs up MindAttic.Tickets' and MindAttic.Mesh's logs once meshLogBackupMinutes (15) have passed, writes each table's row count, and sends every new backup to the other mesh members through Taildrop, where Orchestrator.Mesh.LogPull / Backup collect it. Every other node exits at once. Files and mesh-backup.log: the Vault setting MeshHostBackupFolder, else %MINDATTIC_TEMP%Backup\\MindAttic\\mesh-host.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-log.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
+      "schedule": { "every": "00:05:00" },
+      "timeLimit": "00:30:00"
+    },
+    {
+      "name": "Orchestrator.Mesh.BackupFull",
+      "scope": "machine",
+      "description": "Mesh shared databases on a Windows node, nightly full (M.ORCH-T2720; the Windows side of the full backup the Linux server streams to Orchestrator.Mesh.Backup): on the node holding the shared databases, a COPY_ONLY full backup of MindAttic.Tickets and MindAttic.Mesh checked with RESTORE VERIFYONLY, retention by MeshBackupKeepDays, a warning when the folder shares a physical disk with the data files, and the push to the other mesh members through Taildrop. Every other node exits at once. Runs before Orchestrator.Mesh.Backup (03:15) collects it.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-log.ps1\" -Full",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
+      "schedule": { "daily": "02:45" },
+      "timeLimit": "01:00:00"
+    },
+    {
       "name": "Tickets.Reconcile",
       "scope": "mesh",
       "description": "Ticket database nightly reconcile (M.TIX-T416): rebuilds data/Tickets.db whole from SQL Server, checks row counts and every ticket's checksum against it, rebuilds or reorganizes fragmented indexes and updates statistics. Exits non-zero on a mismatch.",
