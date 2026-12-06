@@ -85,6 +85,16 @@
       "timeLimit": "00:45:00"
     },
     {
+      "name": "IdiotProof.AllDayMovers",
+      "scope": "pinned",
+      "pin": "snowcrash",
+      "description": "IdiotProof all-day market data collector (IP-T601): every 5 minutes folds the top movers and most-actives into D:\\IdiotProofData\\all-day-movers\\<date>.json; once a day after 16:30 ET queues the day's movers for history backfill and runs the gapper journal. A no-op outside 03:55-20:05 ET and on weekends. Log: scheduler-jobs.log.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\all-day-movers.ps1\"",
+      "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
+      "schedule": { "every": "00:05:00" },
+      "timeLimit": "00:10:00"
+    },
+    {
       "name": "IdiotProof.DataMirror",
       "scope": "pinned",
       "pin": "snowcrash",
