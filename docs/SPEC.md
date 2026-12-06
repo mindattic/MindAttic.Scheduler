@@ -98,7 +98,7 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 #### F7.1 Requested jobs registered — M.SCHD-T83 — MS-61
 - **IdiotProof.AllDayMovers registered** — M.SCHD-T45 (task)
 #### F7.2 Azure leftovers retired — M.SCHD-T84 — MS-61
-- **Remove the Azure jobs, AzureJobProvider and EntraTokenCache** — M.SCHD-T85 (task)
+- **Remove the Azure jobs (done); AzureJobProvider stub awaits owner-approved delete; EntraTokenCache stays (SchedulerDb and DbSyncSettings use it)** — M.SCHD-T85 (task)
 
 ### E8. Database copies are reliable — M.SCHD-T121 — MS-61
 #### F8.1 Database sync proven on main — M.SCHD-T122 — MS-61

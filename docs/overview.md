@@ -99,7 +99,7 @@ auto jobs around the pinned ones (and around every-N jobs' fire minutes).
     "gapMinutes": 5,
     "fits": true,
     "slots": {
-      "Azure.BackupNightly": { "start": "00:00", "durationMinutes": 14.2, "source": "measured" }
+      "Sql.BackupLocalNightly": { "start": "00:00", "durationMinutes": 14.2, "source": "measured" }
     }
   }
   ```

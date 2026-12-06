@@ -105,8 +105,8 @@ Describe 'jobs.json' {
 
     It 'arranges the overnight jobs (M.SCHD-T42), each with an estimate' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
-        foreach ($name in 'JellyFinPoster.Refresh', 'Azure.BackupNightly',
-                          'Convergence.Nightly', 'IdiotProof.DataMirror', 'Azure.BackupWeekly') {
+        foreach ($name in 'JellyFinPoster.Refresh', 'Sql.BackupLocalNightly',
+                          'Convergence.Nightly', 'IdiotProof.DataMirror') {
             $job = $jobs | Where-Object Name -eq $name
             $job | Should -Not -BeNullOrEmpty -Because $name
             $job.IsAuto | Should -BeTrue -Because $name
