@@ -21,7 +21,7 @@ public sealed class MeshJobLeaseTests
     [SetUp]
     public void SetUp()
     {
-        if (!LocalDb.Installed()) Assert.Ignore("LocalDB (SqlLocalDB.exe) is not installed on this machine.");
+        if (!LocalDb.Available()) Assert.Ignore(LocalDb.Reason);
         dbName = $"MindAttic.Scheduler.MeshTests.{Guid.NewGuid():N}";
         Exec(Master, $"CREATE DATABASE [{dbName}];");
         Exec(ConnectionString, """

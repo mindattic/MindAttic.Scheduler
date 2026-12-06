@@ -19,7 +19,7 @@ public sealed class RunLogTests
     [SetUp]
     public void SetUp()
     {
-        if (!LocalDb.Installed()) Assert.Ignore("LocalDB (SqlLocalDB.exe) is not installed on this machine.");
+        if (!LocalDb.Available()) Assert.Ignore(LocalDb.Reason);
         dbName = $"MindAttic.Scheduler.Tests.{Guid.NewGuid():N}";
         spool = Path.Combine(Path.GetTempPath(), $"scheduler-spool-{Guid.NewGuid():N}.jsonl");
     }

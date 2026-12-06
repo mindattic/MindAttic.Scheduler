@@ -54,7 +54,7 @@ public sealed class TableCatalogTests
     [SetUp]
     public void SetUp()
     {
-        if (!LocalDb.Installed()) Assert.Ignore("LocalDB (SqlLocalDB.exe) is not installed on this machine.");
+        if (!LocalDb.Available()) Assert.Ignore(LocalDb.Reason);
     }
 
     [TearDown]

@@ -109,7 +109,7 @@ public sealed class DatabaseSyncRunnerTests
     [SetUp]
     public void SetUp()
     {
-        if (!LocalDb.Installed()) Assert.Ignore("LocalDB (SqlLocalDB.exe) is not installed on this machine.");
+        if (!LocalDb.Available()) Assert.Ignore(LocalDb.Reason);
         var schedulerDb = new SchedulerDb(ConnectionString(NewName()), "test");
         schedulerDb.Migrate();
         store = new WatermarkStore(schedulerDb);
