@@ -85,6 +85,16 @@
       "timeLimit": "00:45:00"
     },
     {
+      "name": "IdiotProof.HistoryRoll",
+      "scope": "pinned",
+      "pin": "snowcrash",
+      "description": "IdiotProof: at 20:30 ET keeps the permanent history a rolling five-year window (IP-T793): deletes everything older than five years before today, then fills what is missing through yesterday (daily bars market-wide, 1-minute bars for each new +20% gapper day and the session before, market-wide news, splits and EDGAR filings). Log: scheduler-jobs.log.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%IdiotProof\\tools\\history-roll.ps1\"",
+      "workingDirectory": "%MINDATTIC_RELEASE%IdiotProof\\Cli",
+      "schedule": { "daily": "19:30" },
+      "timeLimit": "04:00:00"
+    },
+    {
       "name": "IdiotProof.AllDayMovers",
       "scope": "pinned",
       "pin": "snowcrash",
