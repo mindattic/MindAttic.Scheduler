@@ -145,10 +145,11 @@ row left `running` whose process is gone is marked `abandoned` by the next run o
 
 1. the `MINDATTIC_SCHEDULER_SQL` environment variable;
 2. `%APPDATA%\MindAttic\MindAttic.Scheduler\database.json`: `{"SqlServer": "<connection string>"}`;
-3. local `(localdb)\MSSQLLocalDB`, `Database=MindAttic.Scheduler`, Windows auth (Windows only;
-   elsewhere a missing connection string is an error).
+3. the MindAttic Vault Databases entry `MindAttic.Scheduler` (`%APPDATA%\MindAttic\Databases\providers.json`):
+   the SQL Server on mindattic-01, login `app_scheduler`, its password sealed in the entry's `passwordFile`.
 
-Any SQL Server works, so the run log can live on the Hetzner SQL Server instead of LocalDB, e.g.
+There is no LocalDB fallback (M.SCHD-T222): with none of the three, opening the database fails with a
+message naming them. Any SQL Server works through 1 or 2, e.g.
 `{"SqlServer": "Server=<host>,1433;Database=MindAttic.Scheduler;User ID=<login>;Password=<password>;Encrypt=true;TrustServerCertificate=true"}`.
 `db migrate` creates the database there when it is missing (the login must be able to connect to
 `master`); only Azure SQL needs it made beforehand.

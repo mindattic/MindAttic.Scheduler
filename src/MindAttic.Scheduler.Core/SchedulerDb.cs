@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
+using MindAttic.Vault.Databases;
 
 namespace MindAttic.Scheduler.Core;
 
 /// <summary>
-/// The MindAttic.Scheduler database (M.SCHD-T42): where every job run is recorded. LocalDB in
-/// development; in production any SQL Server reached by a connection string (M.SCHD-T58: a
-/// Hetzner-hosted SQL Server with SQL authentication, or Azure SQL). <see cref="Migrate"/> is the
-/// only code that runs DDL.
+/// The MindAttic.Scheduler database (M.SCHD-T42): where every job run is recorded. It lives on the SQL
+/// Server on mindattic-01 (M.SCHD-T222, MAT-T590), reached through the MindAttic Vault Databases entry
+/// <see cref="VaultEntry"/>; any other SQL Server works through a connection string (M.SCHD-T58).
+/// <see cref="Migrate"/> is the only code that runs DDL.
 /// </summary>
 public sealed class SchedulerDb
 {
@@ -20,14 +21,18 @@ public sealed class SchedulerDb
     /// <summary>The schema version <see cref="Migrate"/> brings the database to.</summary>
     public const int SchemaVersion = 2;
 
-    /// <summary>The fallback: LocalDB, Windows authentication. LocalDB starts on demand.</summary>
-    public const string LocalDbConnectionString =
-        @"Server=(localdb)\MSSQLLocalDB;Database=MindAttic.Scheduler;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=20";
+    /// <summary>
+    /// The MindAttic Vault Databases entry used when nothing else is configured
+    /// (<c>%APPDATA%\MindAttic\Databases\providers.json</c>, server mindattic-01, the password sealed in its passwordFile).
+    /// </summary>
+    public const string VaultEntry = "MindAttic.Scheduler";
+
+    private const string ApplicationName = "MindAttic.Scheduler";
 
     /// <summary>The connection string this instance uses.</summary>
     public string ConnectionString { get; }
 
-    /// <summary>Where <see cref="ConnectionString"/> came from: env, database.json or localdb.</summary>
+    /// <summary>Where <see cref="ConnectionString"/> came from: env, database.json or vault.</summary>
     public string Source { get; }
 
     /// <summary>Uses <paramref name="connectionString"/> as given.</summary>
@@ -40,14 +45,14 @@ public sealed class SchedulerDb
 
     /// <summary>
     /// The connection the machine is configured for: <see cref="EnvVar"/>, else
-    /// <c>%APPDATA%\MindAttic\MindAttic.Scheduler\database.json</c> (<c>{"SqlServer": "..."}</c>), else LocalDB.
-    /// LocalDB exists only on Windows: elsewhere (M.SCHD-T58) a missing connection string throws
-    /// <see cref="InvalidOperationException"/> naming both places to set one.
+    /// <c>%APPDATA%\MindAttic\MindAttic.Scheduler\database.json</c> (<c>{"SqlServer": "..."}</c>), else the Vault
+    /// Databases entry <see cref="VaultEntry"/>. There is no LocalDB fallback any more (M.SCHD-T222): with none of the
+    /// three it throws <see cref="InvalidOperationException"/> naming what to set.
     /// </summary>
     public static SchedulerDb FromEnvironment(string? databaseConfigPath = null) =>
-        FromEnvironment(databaseConfigPath, OperatingSystem.IsWindows());
+        FromEnvironment(databaseConfigPath, static () => DatabaseRegistry.Default.Resolve(VaultEntry, ApplicationName));
 
-    internal static SchedulerDb FromEnvironment(string? databaseConfigPath, bool localDbAvailable)
+    internal static SchedulerDb FromEnvironment(string? databaseConfigPath, Func<string?> vault)
     {
         if (Environment.GetEnvironmentVariable(EnvVar) is { Length: > 0 } env) return new SchedulerDb(env, "env");
         var path = databaseConfigPath ?? SchedulerPaths.DatabaseConfig;
@@ -62,11 +67,17 @@ public sealed class SchedulerDb
             }
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
-        if (!localDbAvailable)
+        string? resolved = null;
+        Exception? vaultError = null;
+        try { resolved = vault(); }
+        catch (Exception ex) { vaultError = ex; }
+        if (string.IsNullOrWhiteSpace(resolved))
             throw new InvalidOperationException(
-                $"No Scheduler database is configured and LocalDB is Windows-only: set {EnvVar} or put " +
-                $"{{\"SqlServer\": \"<connection string>\"}} in {path}.");
-        return new SchedulerDb(LocalDbConnectionString, "localdb");
+                $"No Scheduler database is configured: add the Databases entry '{VaultEntry}' to the MindAttic Vault " +
+                $"(%APPDATA%\\MindAttic\\Databases\\providers.json, server mindattic-01), set {EnvVar}, or put " +
+                $"{{\"SqlServer\": \"<connection string>\"}} in {path}." +
+                (vaultError is null ? "" : $" Vault: {vaultError.Message}"), vaultError);
+        return new SchedulerDb(resolved, "vault");
     }
 
     /// <summary>Server and database, without credentials, for messages.</summary>
@@ -79,10 +90,6 @@ public sealed class SchedulerDb
         }
         catch (ArgumentException) { return $"(unreadable connection string, {Source})"; }
     }
-
-    /// <summary>True when the connection points at LocalDB.</summary>
-    public bool IsLocalDb =>
-        ConnectionString.Contains("(localdb)", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// True when the connection points at Azure SQL, where the database is made by
@@ -111,8 +118,8 @@ public sealed class SchedulerDb
     }
 
     /// <summary>
-    /// Creates the schema if it isn't there (idempotent). On LocalDB or any other SQL Server (a
-    /// Hetzner host, M.SCHD-T58) the database itself is created first when missing, which needs a
+    /// Creates the schema if it isn't there (idempotent). On any SQL Server but Azure SQL
+    /// (mindattic-01, M.SCHD-T222) the database itself is created first when missing, which needs a
     /// login that can connect to master; on Azure SQL it is made by deploy-azure-db.ps1.
     /// </summary>
     public void Migrate()
