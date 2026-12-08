@@ -1,0 +1,54 @@
+#!/bin/bash
+# Forced command for SnowCrash's database backup key (M.SCHD-T221): back up any user database on this server and stream
+# the .bak to stdout, for the Scheduler job Sql.BackupServerNightly (scripts/Backup-ServerSql.ps1 on the rig).
+# Installed on the server as /usr/local/sbin/mindattic-db-backup-stream (root:root, 0700), named in the key's
+# command="..." option on the backup sshd (tailnet address, port 2222), beside the mesh-backup key's own forced command
+# (MindAttic.Orchestrator tools/server/mesh-backup-stream), which it leaves alone. The sa password travels to sqlcmd in
+# SQLCMDPASSWORD, never on the command line, so ps does not show it.
+#
+# Commands:
+#   list            one line per online, read-write user database (Linux system artefacts and test scratch skipped)
+#   backup <db>     a fresh COPY_ONLY full backup WITH CHECKSUM, streamed as a .bak; the server's copy is removed after
+#   counts <db>     "schema.table|rows" for every user table, for the rig's restore test
+set -euo pipefail
+OUTDIR=/var/opt/mssql/backup/rig
+read -r MODE ARG1 EXTRA <<< "${SSH_ORIGINAL_COMMAND:-}" || true
+usage() { echo "usage: list | backup <db> | counts <db>" >&2; exit 2; }
+sql_login() {
+  SQLCMDPASSWORD=$(grep -E '^ConnectionStrings__Gadfly=' /etc/gadfly/env | sed -E 's/.*Password=([^;]*).*/\1/')
+  export SQLCMDPASSWORD
+}
+sql() { /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W "$@"; }
+LIST_SQL="SET NOCOUNT ON; SELECT name FROM sys.databases WHERE database_id > 4 AND state_desc = 'ONLINE'
+  AND source_database_id IS NULL AND name NOT LIKE 'model[_]%' AND name NOT LIKE '%Tests[_]2[0-9][0-9][0-9][0-9][0-9][0-9][0-9][_]%'
+  ORDER BY name"
+# A database name must be plain (letters, digits, _ . -) and one of the listed databases.
+check_db() {
+  [[ "${1:-}" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || usage
+  sql_login
+  sql -Q "$LIST_SQL" | grep -qxF "$1" || { echo "no such database: $1" >&2; exit 3; }
+}
+[ -z "${EXTRA:-}" ] || usage
+case "${MODE:-}" in
+  list)
+    [ -z "${ARG1:-}" ] || usage
+    sql_login
+    sql -Q "$LIST_SQL"
+    ;;
+  backup)
+    check_db "$ARG1"
+    install -d -o mssql -g mssql -m 0750 "$OUTDIR"
+    OUT="$OUTDIR/$ARG1.bak"
+    trap 'rm -f "$OUT"' EXIT
+    sql -Q "BACKUP DATABASE [$ARG1] TO DISK = N'$OUT' WITH INIT, FORMAT, CHECKSUM, COPY_ONLY" >&2
+    cat "$OUT"
+    ;;
+  counts)
+    check_db "$ARG1"
+    sql -d "$ARG1" -s '|' -Q "SET NOCOUNT ON;
+      SELECT s.name + '.' + t.name, SUM(p.rows) FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+      JOIN sys.partitions p ON p.object_id = t.object_id AND p.index_id IN (0, 1) WHERE t.is_ms_shipped = 0
+      GROUP BY s.name, t.name ORDER BY 1"
+    ;;
+  *) usage ;;
+esac

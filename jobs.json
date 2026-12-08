@@ -178,6 +178,17 @@
       "timeLimit": "04:00:00"
     },
     {
+      "name": "Sql.BackupServerNightly",
+      "scope": "pinned",
+      "pin": "snowcrash",
+      "description": "Backs up every database on mindattic-01 to this PC, nightly (M.SCHD-T221, MAT-T590). Over the server's key-only sshd (tailnet, port 2222), whose forced command mindattic-db-backup-stream takes a native COPY_ONLY backup WITH CHECKSUM and streams it here. Each .bak lands in R:\\Backups\\Database\\<repo>\\<yyyyMMdd>\\<db>.bak, <repo> taken from scripts\\database-repos.json, and is checked with RESTORE VERIFYONLY on the local SQL Server. Keeps 7 days, and always keeps each database's newest copy. Overnight, at the slot Scheduler.Arrange gives it. Setup: docs\\SERVER_BACKUP.md. Logs: R:\\Backups\\Database\\logs.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts\\Backup-ServerSql.ps1\" -KeepDays 7",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts",
+      "schedule": { "daily": "auto" },
+      "estimate": "01:30:00",
+      "timeLimit": "05:00:00"
+    },
+    {
       "name": "Database.SyncToRemote",
       "scope": "pinned",
       "pin": "snowcrash",
