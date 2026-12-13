@@ -95,6 +95,16 @@
       "timeLimit": "04:00:00"
     },
     {
+      "name": "TrekUI.NightlyIssues",
+      "scope": "pinned",
+      "pin": "snowcrash",
+      "description": "TrekUI: at 02:00 checks github.com/mindattic/TrekUI/issues for issues new or changed since the last run (one gh call; exits when there are none) and otherwise starts one Claude CLI on TrekUI that triages each, fixes the valid bugs and ships an internal-track release (M.SCHD-T303). State and log: %LOCALAPPDATA%\\TrekUI\\nightly-issues.json and nightly-issues.log.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%TrekUI\\scripts\\maintenance\\nightly-issues.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%TrekUI",
+      "schedule": { "daily": "02:00" },
+      "timeLimit": "02:00:00"
+    },
+    {
       "name": "IdiotProof.AllDayMovers",
       "scope": "pinned",
       "pin": "snowcrash",
