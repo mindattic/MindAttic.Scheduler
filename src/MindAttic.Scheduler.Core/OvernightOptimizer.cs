@@ -53,7 +53,7 @@ public sealed record ArrangementPlan(
 
 /// <summary>
 /// Places the overnight (<c>"daily": "auto"</c>) jobs (M.SCHD-T42): heaviest first from midnight,
-/// one after another with a gap, around pinned jobs, never on a minute an every-N job fires, and
+/// each in the earliest gap that fits it (M.SCHD-T307), around pinned jobs, never on a minute an every-N job fires, and
 /// all finished by the window's end. Pure: no clock, no files, no database.
 /// </summary>
 public static class OvernightOptimizer
@@ -124,8 +124,9 @@ public static class OvernightOptimizer
     }
 
     /// <summary>
-    /// Plans from scratch: heaviest first, each at the earliest free minute after the previous
-    /// one's predicted end plus the gap. If that doesn't finish by the window's end the gap shrinks
+    /// Plans from scratch: heaviest first, each at the earliest free minute in the window that keeps
+    /// the gap to every job already placed and every pinned job (first fit, M.SCHD-T307: a short job
+    /// fills a gap the heavier ones left, instead of queuing after the last of them). If that doesn't finish by the window's end the gap shrinks
     /// one minute at a time to the minimum; if it still doesn't, the plan says by how much and
     /// which jobs overrun. No job is ever dropped.
     /// </summary>
@@ -154,23 +155,23 @@ public static class OvernightOptimizer
     {
         var slots = new List<PlannedSlot>();
         var taken = new HashSet<int>();
-        var cursor = input.WindowStart;
         foreach (var job in order)
         {
             var length = Minutes(job.Duration);
-            var t = cursor;
+            var t = input.WindowStart;
             for (var guard = 0; guard < 100_000; guard++)
             {
                 if (forbidden.Contains(t % 1440) || taken.Contains(t)) { t++; continue; }
                 var clash = input.Pinned.FirstOrDefault(p =>
                     Overlaps(t, t + length + gap, p.Start, p.Start + Minutes(p.Duration) + gap));
                 if (clash is not null) { t = Math.Max(t + 1, clash.Start + Minutes(clash.Duration) + gap); continue; }
+                var busy = slots.FirstOrDefault(s => Overlaps(t, t + length + gap, s.Start, s.End + gap));
+                if (busy is not null) { t = Math.Max(t + 1, busy.End + gap); continue; }
                 break;
             }
             var end = t + length;
             slots.Add(new PlannedSlot(job.Name, t, end, job.Duration, job.DurationSource, job.CurrentStart, end > input.WindowEnd));
             taken.Add(t);
-            cursor = end + gap;
         }
         return slots;
     }
