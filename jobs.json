@@ -140,7 +140,7 @@
       "name": "Orchestrator.Daemon",
       "scope": "machine",
       "description": "MindAttic Orchestrator daemon: started at logon and kept running (no time limit, restarted if it fails). Windowless; the dashboard finds it through its mutex.",
-      "command": "\"%MINDATTIC_RELEASE%MindAttic.Orchestrator\\MindAttic.Orchestrator.exe\" --daemon",
+      "command": "\"%MINDATTIC_RELEASE%MindAttic.Orchestrator\\MindAttic.Orchestrator.Daemon.exe\" --daemon",
       "workingDirectory": "%MINDATTIC_RELEASE%MindAttic.Orchestrator",
       "schedule": { "atLogon": true },
       "keepRunning": true,
