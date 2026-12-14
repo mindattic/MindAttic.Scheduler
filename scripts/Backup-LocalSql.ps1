@@ -4,7 +4,7 @@
     Nightly native backup of every local SQL Server database (M.SCHD-T73), the job Sql.BackupLocalNightly.
 
 .DESCRIPTION
-    Backup-LocalSql.ps1 [-Instances ...] [-Root R:\Backup\MindAttic\sql] [-KeepDays 7]
+    Backup-LocalSql.ps1 [-Instances ...] [-Root R:\Backups\Databases\local] [-KeepDays 7] [-Only db,db] [-NoAlert]
                         [-BackupTimeoutMinutes 60] [-VerifyTimeoutMinutes 60] [-QueryTimeoutSeconds 120] [-WhatIf]
 
     For each instance (LocalDB and the full local SQL Server by default) every online user database is backed up
@@ -27,12 +27,18 @@
     the commands had no timeout at all, so a slow verify on R: held the job until the Scheduler's timeLimit killed
     it, skipping every later database and the retention sweep.
 
-    Exit code: 0 all good, 1 at least one database failed or timed out (the others still ran).
-    Log: <Root>\logs\backup-<date>.log.
+    -Only db,db backs up just those databases (on whichever instance has them); retention still runs.
+
+    Exit code: 0 all good, 1 at least one database failed or timed out (the others still ran). A failure is also sent
+    to the owner through Psst (M.SCHD-T305; Task Scheduler shows 0 for every job, conhost --headless drops the code).
+    Log: <Root>\logs\backup-<date>.log. All database backups live under R:\Backups\Databases (M.SCHD-T305): this
+    script's local\, Backup-ServerSql.ps1's mindattic-01\ and the Orchestrator mesh pull's mesh\.
 #>
 param(
     [string[]]$Instances = @('(localdb)\MSSQLLocalDB', 'localhost'),
-    [string]$Root = 'R:\Backup\MindAttic\sql',
+    [string]$Root = 'R:\Backups\Databases\local',
+    [string[]]$Only,
+    [switch]$NoAlert,
     [int]$KeepDays = 7,
     [int]$BackupTimeoutMinutes = 60,
     [int]$VerifyTimeoutMinutes = 60,
@@ -92,9 +98,10 @@ WHERE database_id > 4 AND state_desc = 'ONLINE' AND source_database_id IS NULL A
 ORDER BY name
 "@
     } catch { Say "FAILED instance ${instance}: $($_.Exception.Message)"; $failed++; continue }
-    Say "$instance ($edition, compression $compress): $($dbs.Rows.Count) database(s)"
+    $rows = @($dbs.Rows | Where-Object { -not $Only -or $Only -contains [string]$_.name })
+    Say "$instance ($edition, compression $compress): $($rows.Count) database(s)"
     $instDir = Join-Path $Root (Folder $instance)
-    foreach ($row in $dbs.Rows) {
+    foreach ($row in $rows) {
         $db = [string]$row.name
         $dir = Join-Path $instDir $db
         $final = Join-Path $dir "${db}_$stamp.bak"
@@ -132,4 +139,9 @@ if (-not $WhatIf -and (Test-Path $Root)) {
     }
 }
 Say "backup done: $failed failure(s)"
+if ($failed -and -not $WhatIf -and -not $NoAlert) {
+    $psst = Get-Command psst -EA SilentlyContinue
+    if ($psst) { & $psst.Source --silent test "Local SQL backup FAILED: $failed failure(s) (log: $log)" | Out-Null }
+    else { Say 'alert not sent: psst not found' }
+}
 exit ([int]($failed -gt 0))

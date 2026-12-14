@@ -1,5 +1,5 @@
 {
-  "$comment": "Which repo folder each mindattic-01 database's backups go under (scripts/Backup-ServerSql.ps1, M.SCHD-T221): R:\\Backups\\Database\\<repo>\\<yyyyMMdd>\\<db>.bak. The first pattern (PowerShell -like, any case) that matches wins; a database matching none goes under its own name.",
+  "$comment": "Which repo folder each mindattic-01 database's backups go under (scripts/Backup-ServerSql.ps1, M.SCHD-T221): R:\\Backups\\Databases\\mindattic-01\\<repo>\\<yyyyMMdd>\\<db>.bak. The first pattern (PowerShell -like, any case) that matches wins; a database matching none goes under its own name.",
   "map": [
     { "pattern": "ClaudeActivity", "repo": "MindAttic.Agency" },
     { "pattern": "Formicarium*", "repo": "Formicarium" },

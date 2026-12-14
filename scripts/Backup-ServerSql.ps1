@@ -4,8 +4,8 @@
     Nightly backup of every database on mindattic-01 to this PC (M.SCHD-T221), the job Sql.BackupServerNightly.
 
 .DESCRIPTION
-    Backup-ServerSql.ps1 [-Server mindattic-01] [-Port 2222] [-Key ~\.ssh\mindattic-db-backup] [-Root R:\Backups\Database]
-                         [-KeepDays 7] [-Only db,db] [-RestoreTest db] [-SshTimeoutMinutes 90] [-VerifyTimeoutMinutes 60] [-WhatIf]
+    Backup-ServerSql.ps1 [-Server mindattic-01] [-Port 2222] [-Key ~\.ssh\mindattic-db-backup] [-Root R:\Backups\Databases\mindattic-01]
+                         [-KeepDays 7] [-Only db,db] [-RestoreTest db] [-SshTimeoutMinutes 90] [-VerifyTimeoutMinutes 60] [-NoAlert] [-WhatIf]
 
     The server runs a key-only sshd on its tailnet address, port 2222. This machine's database backup key may run only
     the forced command /usr/local/sbin/mindattic-db-backup-stream (repo copy: scripts\server\mindattic-db-backup-stream):
@@ -26,13 +26,17 @@
     that is quiet at the time: a live one changes between the backup and the count.
 
     Every ssh call is bounded by -SshTimeoutMinutes; one still running then is killed with its children.
-    Exit code: the number of failures (0 = all good). Log: <Root>\logs\backup-<yyyyMMdd>.log.
+    Exit code: the number of failures (0 = all good). Log: <Root>\logs\backup-<yyyyMMdd>.log. Any failure (a missing key,
+    an unreachable server, a database that did not back up or verify) is also sent to the owner through Psst
+    (M.SCHD-T305): Task Scheduler shows 0 for every job, because conhost --headless drops the exit code, so the nights
+    from 2026-12-09 to 2026-12-14 failed with no backup and nobody saw it. The Scheduler run log ('mindattic-scheduler
+    runs') records the real exit code.
 #>
 param(
     [string]$Server = 'mindattic-01',
     [int]$Port = 2222,
     [string]$Key = (Join-Path $env:USERPROFILE '.ssh\mindattic-db-backup'),
-    [string]$Root = 'R:\Backups\Database',
+    [string]$Root = 'R:\Backups\Databases\mindattic-01',
     [int]$KeepDays = 7,
     [string[]]$Only,
     [string[]]$RestoreTest,
@@ -40,6 +44,7 @@ param(
     [int]$SshTimeoutMinutes = 90,
     [int]$VerifyTimeoutMinutes = 60,
     [string]$LocalInstance = 'localhost',
+    [switch]$NoAlert,
     [switch]$WhatIf
 )
 $ErrorActionPreference = 'Stop'
@@ -47,10 +52,22 @@ $logDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $log = Join-Path $logDir ("backup-{0:yyyyMMdd}.log" -f (Get-Date))
 function Say([string]$m) { $line = "{0:yyyy-MM-dd HH:mm:ss} {1}" -f (Get-Date), $m; Add-Content -LiteralPath $log -Value $line; Write-Host $line }
+# Ends the run; a nonzero code also reaches the owner through Psst (M.SCHD-T305), since Task Scheduler never shows it.
+function Stop-Run([int]$code, [string]$why) {
+    if ($code -ne 0 -and -not $WhatIf -and -not $NoAlert) {
+        $psst = Get-Command psst -EA SilentlyContinue
+        if ($psst) {
+            & $psst.Source --silent test "mindattic-01 database backup FAILED: $why (log: $log)" | Out-Null
+            if ($LASTEXITCODE -ne 0) { Say "alert: psst exit $LASTEXITCODE" }
+        } else { Say 'alert not sent: psst not found' }
+    }
+    exit $code
+}
 
-# cmd redirection keeps the stream binary-clean (PowerShell 5.1 would re-encode it).
+# cmd redirection keeps the stream binary-clean (PowerShell 5.1 would re-encode it). -n: stdin from NUL; under the Scheduler's
+# headless console the Windows ssh client otherwise can hang after the remote command exits (seen in the mesh pull, M.ORCH-T5019).
 function Invoke-Forced([string]$Command, [string]$OutFile, [string]$ErrFile) {
-    $line = "ssh -p $Port -i `"$Key`" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new root@$Server $Command > `"$OutFile`" 2> `"$ErrFile`""
+    $line = "ssh -n -p $Port -i `"$Key`" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o StrictHostKeyChecking=accept-new root@$Server $Command > `"$OutFile`" 2> `"$ErrFile`""
     $p = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList "/c `"$line`"" -WindowStyle Hidden -PassThru
     if (-not $p.WaitForExit($SshTimeoutMinutes * 60000)) {
         & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
@@ -87,11 +104,11 @@ function Get-Counts([string]$db) {
 $failed = 0
 $day = Get-Date -Format 'yyyyMMdd'
 Say "backup start: $Server`:$Port -> $Root; keep $KeepDays days; verify $(if ($canVerify) { "on $LocalInstance" } else { 'off (no local SQL Server)' })"
-if (-not (Test-Path -LiteralPath $Key)) { Say "FAILED no backup key at $Key (see docs\SERVER_BACKUP.md)"; exit 1 }
+if (-not (Test-Path -LiteralPath $Key)) { Say "FAILED no backup key at $Key (see docs\SERVER_BACKUP.md)"; Stop-Run 1 "no backup key at $Key" }
 
 $listFile = Join-Path $logDir "list-$PID.txt"; $listErr = "$listFile.err"
 $code = Invoke-Forced 'list' $listFile $listErr
-if ($code -ne 0) { Say "FAILED list: exit $code $(ErrText $listErr)"; Remove-Item -LiteralPath $listFile, $listErr -EA SilentlyContinue; exit 1 }
+if ($code -ne 0) { $why = "list: exit $code $(ErrText $listErr)"; Say "FAILED $why"; Remove-Item -LiteralPath $listFile, $listErr -EA SilentlyContinue; Stop-Run 1 $why }
 $dbs = @(Get-Content -LiteralPath $listFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 Remove-Item -LiteralPath $listFile, $listErr -EA SilentlyContinue
 if ($Only) { $dbs = @($dbs | Where-Object { $Only -contains $_ }) }
@@ -182,4 +199,4 @@ foreach ($db in @($RestoreTest | Where-Object { $_ })) {
     }
 }
 Say "backup done: $failed failure(s)"
-exit $failed
+Stop-Run $failed "$failed of $($dbs.Count) database(s) failed"

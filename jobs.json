@@ -180,7 +180,7 @@
     {
       "name": "Sql.BackupLocalNightly",
       "scope": "machine",
-      "description": "Local SQL Server backup, nightly (M.SCHD-T73; replaces the Azure backups since the databases moved back to this PC, MAT-T255): native BACKUP DATABASE WITH CHECKSUM (compressed where the edition allows), then RESTORE VERIFYONLY, of every online read-write database on LocalDB and the full local SQL Server, to R:\\Backup\\MindAttic\\sql\\<instance>\\<db>. Keeps a trailing 7 days, never fewer than the newest per database. Frozen *_Local_<date> copies and scratch test databases are skipped. Backup and verify are each capped at 60 minutes per database; one that runs out fails, is cleaned up and the run moves on (M.SCHD-T155). Overnight, at the slot Scheduler.Arrange gives it. Logs: R:\\Backup\\MindAttic\\sql\\logs.",
+      "description": "Local SQL Server backup, nightly (M.SCHD-T73; replaces the Azure backups since the databases moved back to this PC, MAT-T255): native BACKUP DATABASE WITH CHECKSUM (compressed where the edition allows), then RESTORE VERIFYONLY, of every online read-write database on LocalDB and the full local SQL Server, to R:\\Backups\\Databases\\local\\<instance>\\<db> (every database backup lives under R:\\Backups\\Databases, M.SCHD-T305). Keeps a trailing 7 days, never fewer than the newest per database. Frozen *_Local_<date> copies and scratch test databases are skipped. Backup and verify are each capped at 60 minutes per database; one that runs out fails, is cleaned up and the run moves on (M.SCHD-T155). Overnight, at the slot Scheduler.Arrange gives it. A failure is also sent to the owner through Psst. Logs: R:\\Backups\\Databases\\local\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts\\Backup-LocalSql.ps1\" -KeepDays 7",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts",
       "schedule": { "daily": "auto" },
@@ -191,7 +191,7 @@
       "name": "Sql.BackupServerNightly",
       "scope": "pinned",
       "pin": "snowcrash",
-      "description": "Backs up every database on mindattic-01 to this PC, nightly (M.SCHD-T221, MAT-T590). Over the server's key-only sshd (tailnet, port 2222), whose forced command mindattic-db-backup-stream takes a native COPY_ONLY backup WITH CHECKSUM and streams it here. Each .bak lands in R:\\Backups\\Database\\<repo>\\<yyyyMMdd>\\<db>.bak, <repo> taken from scripts\\database-repos.json, and is checked with RESTORE VERIFYONLY on the local SQL Server. Keeps 7 days, and always keeps each database's newest copy. Overnight, at the slot Scheduler.Arrange gives it. Setup: docs\\SERVER_BACKUP.md. Logs: R:\\Backups\\Database\\logs.",
+      "description": "Backs up every database on mindattic-01 to this PC, nightly (M.SCHD-T221, MAT-T590). Over the server's key-only sshd (tailnet, port 2222), whose forced command mindattic-db-backup-stream takes a native COPY_ONLY backup WITH CHECKSUM and streams it here. Each .bak lands in R:\\Backups\\Databases\\mindattic-01\\<repo>\\<yyyyMMdd>\\<db>.bak, <repo> taken from scripts\\database-repos.json, and is checked with RESTORE VERIFYONLY on the local SQL Server. Keeps 7 days, and always keeps each database's newest copy. Overnight, at the slot Scheduler.Arrange gives it. Setup: docs\\SERVER_BACKUP.md. A failure is also sent to the owner through Psst (M.SCHD-T305). Logs: R:\\Backups\\Databases\\mindattic-01\\logs.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts\\Backup-ServerSql.ps1\" -KeepDays 7",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Scheduler\\scripts",
       "schedule": { "daily": "auto" },
@@ -232,7 +232,7 @@
     {
       "name": "Orchestrator.Mesh.Backup",
       "scope": "mesh",
-      "description": "Mesh shared databases, nightly (M.ORCH-T2594, M.ORCH-T2634; MindAttic.Orchestrator docs/MESH_OPERATIONS.md): pulls a fresh full backup of MindAttic.Tickets and MindAttic.Mesh from the shared server over the backup key's forced command, plus its newest log backups, checks each with RESTORE VERIFYONLY, sets the server's log backup interval and retention from the Orchestrator's settings, and prunes files older than MeshBackupKeepDays. Files and mesh-backup.log: %MINDATTIC_TEMP%Backup\\MindAttic\\mesh.",
+      "description": "Mesh shared databases, nightly (M.ORCH-T2594, M.ORCH-T2634; MindAttic.Orchestrator docs/MESH_OPERATIONS.md): pulls a fresh full backup of MindAttic.Tickets and MindAttic.Mesh from the shared server over the backup key's forced command, plus its newest log backups, checks each with RESTORE VERIFYONLY, sets the server's log backup interval and retention from the Orchestrator's settings, and prunes files older than MeshBackupKeepDays. Files and mesh-backup.log: %MINDATTIC_TEMP%Backups\\Databases\\mesh (M.ORCH-T5019); a failure is also sent to the owner through Psst.",
       "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools\\mesh-backup-pull.ps1\"",
       "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Orchestrator\\tools",
       "schedule": { "daily": "03:15" },
