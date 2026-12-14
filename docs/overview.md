@@ -173,6 +173,10 @@ mindattic-scheduler dbsync [--db <name>]... [--full] [--dry-run] [--json]
   dashboard's Optimize preview uses both); `--no-install` writes arrangement.json but doesn't run
   install.ps1 (install.ps1 itself uses it, to fill a missing slot without recursing).
 - `db migrate`: applies the run-log schema (idempotent). The only verb that runs DDL.
+- `db list | status | backup | sql`: every database on mindattic-01, this PC's SQL Server and LocalDB;
+  their sizes and newest backups, an immediate verified backup (`--all` or by name) and an emergency
+  T-SQL batch (writes need the name typed back or `--yes`). See [The database CLI](DATABASE_CLI.md).
+  Every database backup lives under `R:\Backups\Databases` ([SERVER_BACKUP.md](SERVER_BACKUP.md)).
 - `runs`: reads the run log. `--job` and `--since` filter it, `--summary` gives each job's usual
   duration and last result, `--night` shows one night's planned slots against what actually ran,
   `--json` for the dashboard.

@@ -82,6 +82,11 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 - **S4.2.4 dbsync CLI** — M.SCHD-T70 — built. Evidence: 6d87f5d.
 - **S4.2.5 Bootstrap a missing target** — M.SCHD-T72 — built. Evidence: 548f6e7.
 - **S4.2.6 Job registered, disabled until a target exists** — M.SCHD-T71 — built. Evidence: 0d43ffa.
+#### F4.3 Server databases backed up, and every database in reach — M.SCHD-T221
+- **S4.3.1 Every mindattic-01 database backed up nightly into R:\Backups\Databases, failures reach the owner** — M.SCHD-T305
+  Acceptance: Given the nightly job, when any database fails to back up or verify, then the run exits nonzero and Psst alerts the owner; every .bak passed RESTORE VERIFYONLY.
+- **S4.3.2 Database CLI: db list, status, backup, sql** — M.SCHD-T306
+  Acceptance: Given `mindattic-scheduler db`, then `list` shows every database on mindattic-01, localhost and LocalDB with size and last backup, `backup` forces a verified backup, and `sql` runs a batch, asking before any write unless `--yes`.
 
 ### E5. Deploy — M.SCHD-T118 — built
 #### F5.1 Run menu — M.SCHD-T119 — built

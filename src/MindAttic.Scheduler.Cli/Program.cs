@@ -46,9 +46,21 @@ static int Usage(int code)
               jobs, done by 08:00. Without --optimize, today's slots are kept while they're sound.
               Writes arrangement.json and reruns install.ps1 (not with --dry-run or --no-install).
 
-          db migrate | status | flush
-              migrate: creates the schema (the only DDL). status: where it connects and the schema
-              version. flush: sends spooled rows.
+          db list [--server mindattic-01|local|localdb] [--json]
+              Every database on mindattic-01, this PC's SQL Server and LocalDB: state, size and the
+              newest backup under R:\Backups\Databases. Credentials come from the Vault (docs/DATABASE_CLI.md).
+          db status
+              The run-log database and spool, the backup jobs' last results, then each server: up or
+              down, version, size, and which databases have no backup in the last 26 hours.
+          db backup --all | <name>...
+              An immediate backup, checked with RESTORE VERIFYONLY, into the nightly folders (the
+              nightly scripts run it). <name> is a database, a Vault entry name or server:database.
+          db sql <name> "<T-SQL>" [--yes] [--timeout <seconds>] [--json]
+              Runs an emergency batch and prints its results. A batch that can write asks for the
+              database name to be typed back first; --yes skips that (and is needed when not interactive).
+          db migrate | flush
+              The Scheduler's own run-log database: migrate creates the schema (the only DDL), flush
+              sends spooled rows.
 
           runs [--job <name>] [--since <date>] [--limit N] [--summary] [--night <yyyy-MM-dd>] [--json]
               The run history, each job's last result and usual duration (--summary), or one night's
