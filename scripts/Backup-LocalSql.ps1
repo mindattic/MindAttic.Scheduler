@@ -26,6 +26,8 @@
     with the step that timed out, its .bak.part is removed, and the run moves on to the next database. Before this
     the commands had no timeout at all, so a slow verify on R: held the job until the Scheduler's timeLimit killed
     it, skipping every later database and the retention sweep.
+    A database that times out is tried once more after all the others, with twice both limits (M.SCHD-T305); a
+    second timeout counts as a failure.
 
     -Only db,db backs up just those databases (on whichever instance has them); retention still runs.
 
@@ -84,6 +86,34 @@ if (-not $WhatIf -and (Test-Path $Root)) {
         catch { Say "could not remove leftover ${leftover}: $($_.Exception.Message)" }
     }
 }
+# One database: BACKUP to .bak.part, RESTORE VERIFYONLY, rename to .bak. Returns ok, timeout or failed.
+function Backup-One([string]$instance, [string]$instDir, [string]$db, [bool]$compress, [int]$backupMinutes, [int]$verifyMinutes) {
+    $dir = Join-Path $instDir $db
+    $final = Join-Path $dir "${db}_$stamp.bak"
+    $part = "$final.part"
+    $step = 'backup'; $stepMinutes = $backupMinutes
+    try {
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        $q = $db.Replace(']', ']]'); $p = $part.Replace("'", "''")
+        $opts = 'CHECKSUM, INIT, FORMAT' + $(if ($compress) { ', COMPRESSION' } else { '' })
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        [void](Invoke-Sql $instance "BACKUP DATABASE [$q] TO DISK = N'$p' WITH $opts" ($backupMinutes * 60))
+        $step = 'verify'; $stepMinutes = $verifyMinutes
+        [void](Invoke-Sql $instance "RESTORE VERIFYONLY FROM DISK = N'$p' WITH CHECKSUM" ($verifyMinutes * 60))
+        $step = 'rename'
+        Move-Item -LiteralPath $part -Destination $final
+        Say ("ok     {0}/{1}: {2:N0} MB in {3:N0}s" -f $instance, $db, ((Get-Item $final).Length / 1MB), $sw.Elapsed.TotalSeconds)
+        'ok'
+    } catch {
+        $timedOut = Test-Timeout $_
+        if ($timedOut) { Say "FAILED $instance/${db}: $step timed out after $stepMinutes min" }
+        else { Say "FAILED $instance/${db} ($step): $($_.Exception.Message)" }
+        Remove-Part $part
+        if ($timedOut) { 'timeout' } else { 'failed' }
+    }
+}
+
+$retry = @()
 foreach ($instance in $Instances) {
     try {
         $info = Invoke-Sql $instance "SELECT CAST(SERVERPROPERTY('EngineEdition') AS int) AS ed, CAST(SERVERPROPERTY('Edition') AS nvarchar(128)) AS edition"
@@ -103,29 +133,20 @@ ORDER BY name
     $instDir = Join-Path $Root (Folder $instance)
     foreach ($row in $rows) {
         $db = [string]$row.name
-        $dir = Join-Path $instDir $db
-        $final = Join-Path $dir "${db}_$stamp.bak"
-        $part = "$final.part"
-        if ($WhatIf) { Say "WHATIF $instance/$db -> $final"; continue }
-        $step = 'backup'; $stepMinutes = $BackupTimeoutMinutes
-        try {
-            New-Item -ItemType Directory -Force $dir | Out-Null
-            $q = $db.Replace(']', ']]'); $p = $part.Replace("'", "''")
-            $opts = 'CHECKSUM, INIT, FORMAT' + $(if ($compress) { ', COMPRESSION' } else { '' })
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            [void](Invoke-Sql $instance "BACKUP DATABASE [$q] TO DISK = N'$p' WITH $opts" ($BackupTimeoutMinutes * 60))
-            $step = 'verify'; $stepMinutes = $VerifyTimeoutMinutes
-            [void](Invoke-Sql $instance "RESTORE VERIFYONLY FROM DISK = N'$p' WITH CHECKSUM" ($VerifyTimeoutMinutes * 60))
-            $step = 'rename'
-            Move-Item -LiteralPath $part -Destination $final
-            Say ("ok     {0}/{1}: {2:N0} MB in {3:N0}s" -f $instance, $db, ((Get-Item $final).Length / 1MB), $sw.Elapsed.TotalSeconds)
-        } catch {
-            $failed++
-            if (Test-Timeout $_) { Say "FAILED $instance/${db}: $step timed out after $stepMinutes min" }
-            else { Say "FAILED $instance/${db} ($step): $($_.Exception.Message)" }
-            Remove-Part $part
-        }
+        if ($WhatIf) { Say "WHATIF $instance/$db -> $(Join-Path (Join-Path $instDir $db) "${db}_$stamp.bak")"; continue }
+        $result = Backup-One $instance $instDir $db $compress $BackupTimeoutMinutes $VerifyTimeoutMinutes
+        if ($result -eq 'timeout') { $retry += , @($instance, $instDir, $db, $compress) }
+        elseif ($result -ne 'ok') { $failed++ }
     }
+}
+
+# A database that ran out of time gets one more try after all the others, with twice the limits (M.SCHD-T305):
+# a big one (Prose, ~20 GB) can be slowed past its limit by other disk work, and the retry runs when the rest are done.
+# A timeout that repeats counts as a failure, so the run exits 1 and alerts.
+foreach ($r in $retry) {
+    $instance, $instDir, $db, $compress = $r
+    Say "retry  $instance/${db} with $(2 * $BackupTimeoutMinutes) min backup, $(2 * $VerifyTimeoutMinutes) min verify"
+    if ((Backup-One $instance $instDir $db $compress (2 * $BackupTimeoutMinutes) (2 * $VerifyTimeoutMinutes)) -ne 'ok') { $failed++ }
 }
 
 # Retention: per database folder, drop .bak older than KeepDays but always keep the newest.
