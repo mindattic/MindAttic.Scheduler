@@ -46,14 +46,27 @@ $Override = @{
     Plan     = @{ Kind = 'dotnet'; Projects = @(
             "$PSScriptRoot\src\MindAttic.Scheduler.Wpf\MindAttic.Scheduler.Wpf.csproj"
             "$PSScriptRoot\src\MindAttic.Scheduler.Cli\MindAttic.Scheduler.Cli.csproj") }
-    # A redeploy stops whatever runs from the deploy folder. A job's run wrapper must finish its run (and its log row)
-    # first, so refuse while one is running rather than kill it; run it again once the job is done.
+    # A redeploy stops whatever runs from the deploy folder, but a job's run wrapper must finish its run (and its log row),
+    # and some job is nearly always running, so never refuse and never kill one: each running wrapper's exe is renamed
+    # aside (*.old; Windows allows renaming a running exe) and a fresh copy put back under the original name. The job
+    # keeps running from the .old file (so the swap's stop-what-runs-here step skips it), new firings use the copy, and
+    # the swap overwrites the copy freely. Leftover *.old files are deleted once nothing runs from them (next deploy).
     PreBuild = {
         param($Config, $Out)
         $target = $Out -replace '\.staging$', ''
-        $busy = @(Get-Process -Name 'mindattic-scheduler' -ErrorAction SilentlyContinue |
-            Where-Object { try { $_.Path -and $_.Path.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
-        if ($busy.Count) { throw "A Scheduler job is running through $target\mindattic-scheduler.exe (pid $(($busy | ForEach-Object Id) -join ', ')); redeploy once it finishes." }
+        $inTarget = { param($path) $path -and $path.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase) }
+        $running = @(Get-Process -Name 'mindattic-scheduler' -ErrorAction SilentlyContinue |
+            Where-Object { try { & $inTarget $_.Path } catch { $false } })
+        $inUse = @($running | ForEach-Object { $_.Path } | Sort-Object -Unique)
+        Get-ChildItem -LiteralPath $target -Filter '*.old' -File -ErrorAction SilentlyContinue | Where-Object { $inUse -notcontains $_.FullName } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+        foreach ($exe in ($inUse | Where-Object { $_ -notlike '*.old' })) {
+            $old = "$exe.old"
+            if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
+            Move-Item -LiteralPath $exe -Destination $old -Force
+            Copy-Item -LiteralPath $old -Destination $exe -Force
+            Write-Host "  $(Split-Path -Leaf $exe) is running a job (pid $(($running | Where-Object { $_.Path -eq $exe } | ForEach-Object Id) -join ', ')): moved aside to $(Split-Path -Leaf $old), the job keeps running." -ForegroundColor DarkGray
+        }
     }
 }
 
