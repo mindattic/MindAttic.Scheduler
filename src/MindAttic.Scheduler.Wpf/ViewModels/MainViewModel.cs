@@ -69,18 +69,28 @@ public sealed class MainViewModel : ObservableObject
     public ICommand LastNightCommand => lastNightCommand ??= new RelayCommand(OpenLastNight);
 
     /// <summary>Re-reads every job from the provider and rebuilds the grid.</summary>
-    public void Refresh()
+    public void Refresh() => _ = RefreshAsync();
+
+    /// <summary>
+    /// The provider runs scheduler.ps1, which takes seconds, so it runs off the UI thread: the
+    /// window shows at once and the grid fills when the list arrives.
+    /// </summary>
+    private async Task RefreshAsync()
     {
         IsRefreshing = true;
         Error = null;
         try
         {
-            var statuses = provider.List().OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase);
+            var statuses = (await Task.Run(provider.List)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase);
             Jobs.Clear();
             foreach (var status in statuses) Jobs.Add(new JobRowViewModel(status, provider));
         }
         catch (Exception ex) { Error = ex.Message; }
-        finally { IsRefreshing = false; }
+        finally
+        {
+            IsRefreshing = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
         _ = LoadHistoryAsync();
     }
 
