@@ -2,7 +2,7 @@
 # MindAttic.Scheduler
 
 <!-- mindattic:showcase -->
-**[&#9654; Watch the tour and see screenshots on mindattic.com](https://mindattic.com/projects/mindattic-scheduler/)**
+[![MindAttic.Scheduler tour](https://mindattic.com/projects/mindattic-scheduler/shots/mindattic-scheduler-shot-00.jpg)](https://mindattic.com/projects/mindattic-scheduler/)
 <!-- /mindattic:showcase -->
 
 MindAttic.Scheduler replaces a drawer full of hand-registered Windows Scheduled Tasks with one manifest, one idempotent installer, a run log that records every run, and an overnight arranger that keeps nightly jobs from colliding.
