@@ -1,4 +1,4 @@
-{
+﻿{
   "$comment": "Every MindAttic scheduled job (MindAttic.Scheduler, formerly MindAttic.WatchDog). install.ps1 registers each one under \\MindAttic\\Scheduler\\ (HOUSE-LAW-11), wrapped in conhost --headless and the mindattic-scheduler run wrapper (a GUI-subsystem program is started directly; a keepRunning daemon skips the run wrapper). \"daily\": \"auto\" jobs start at the slot Scheduler.Arrange puts in arrangement.json. See README.md for the fields.",
   "jobs": [
     {
@@ -176,6 +176,16 @@
       "estimate": "02:00:00",
       "timeLimit": "06:00:00",
       "enabled": false
+    },
+    {
+      "name": "MindAttic.NightlyBuild",
+      "scope": "pinned",
+      "pin": "snowcrash",
+      "description": "Builds every MindAttic repo (apps, libraries, mods and their test projects; Release, tests built never run) at 05:45 (pinned: the auto window is full, and a late start catches the whole night's commits), then writes the morning report to the Desktop (MindAttic-Nightly-Build-<date>.log: failed builds with their errors, what was committed overnight per repo, repos behind origin, uncommitted work, apps with no deployed copy) and opens it in Notepad++ (MAT-T719). Per-repo build logs and the last-seen HEADs: %LOCALAPPDATA%\\MindAttic\\nightly-build.",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%MINDATTIC_WORKSPACE%MindAttic.Agency\\shared\\nightly-build.ps1\"",
+      "workingDirectory": "%MINDATTIC_WORKSPACE%MindAttic.Agency",
+      "schedule": { "daily": "05:45" },
+      "timeLimit": "03:00:00"
     },
     {
       "name": "Sql.BackupLocalNightly",
