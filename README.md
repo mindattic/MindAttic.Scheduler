@@ -1,6 +1,10 @@
 <!-- mindattic:readme-pointer v1 | Generated from MindAttic.Agency/shared/readme-pointer (MAT-T355). The documentation lives on the MindAttic wiki; this repo's former README is docs/overview.md, which the wiki uses as its front page. Edit docs/, not this file. -->
 # MindAttic.Scheduler
 
+<!-- mindattic:showcase -->
+**[&#9654; Watch the tour and see screenshots on mindattic.com](https://mindattic.com/projects/mindattic-scheduler/)**
+<!-- /mindattic:showcase -->
+
 MindAttic.Scheduler replaces a drawer full of hand-registered Windows Scheduled Tasks with one manifest, one idempotent installer, a run log that records every run, and an overnight arranger that keeps nightly jobs from colliding.
 
 ## [Read the documentation &rarr;](https://mindattic.com/wiki/docs/index.php?title=MindAttic.Scheduler)
