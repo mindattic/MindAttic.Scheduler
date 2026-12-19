@@ -1,4 +1,4 @@
-﻿{
+{
   "$comment": "Every MindAttic scheduled job (MindAttic.Scheduler, formerly MindAttic.WatchDog). install.ps1 registers each one under \\MindAttic\\Scheduler\\ (HOUSE-LAW-11), wrapped in conhost --headless and the mindattic-scheduler run wrapper (a GUI-subsystem program is started directly; a keepRunning daemon skips the run wrapper). \"daily\": \"auto\" jobs start at the slot Scheduler.Arrange puts in arrangement.json. See README.md for the fields.",
   "jobs": [
     {
