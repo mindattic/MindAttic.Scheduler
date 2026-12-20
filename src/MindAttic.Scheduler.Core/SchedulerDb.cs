@@ -19,7 +19,7 @@ public sealed class SchedulerDb
     public const string DatabaseName = "MindAttic.Scheduler";
 
     /// <summary>The schema version <see cref="Migrate"/> brings the database to.</summary>
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     /// <summary>
     /// The MindAttic Vault Databases entry used when nothing else is configured
@@ -189,7 +189,19 @@ public sealed class SchedulerDb
             EndedAt datetimeoffset NULL,
             ExitCode int NULL,
             Outcome varchar(16) NOT NULL CONSTRAINT CK_JobRun_Outcome
-                CHECK (Outcome IN ('running', 'succeeded', 'failed', 'abandoned')))
+                CHECK (Outcome IN ('running', 'succeeded', 'failed', 'abandoned', 'skipped')),
+            Note nvarchar(400) NULL)
+        """,
+        // Version 3 (M.SCHD-T324): a firing skipped because the processes it needs aren't running is a 'skipped' run with its reason.
+        "IF COL_LENGTH(N'dbo.JobRun', N'Note') IS NULL ALTER TABLE dbo.JobRun ADD Note nvarchar(400) NULL",
+        """
+        IF EXISTS (SELECT 1 FROM sys.check_constraints
+                   WHERE name = N'CK_JobRun_Outcome' AND parent_object_id = OBJECT_ID(N'dbo.JobRun') AND definition NOT LIKE N'%skipped%')
+        BEGIN
+            ALTER TABLE dbo.JobRun DROP CONSTRAINT CK_JobRun_Outcome;
+            ALTER TABLE dbo.JobRun ADD CONSTRAINT CK_JobRun_Outcome
+                CHECK (Outcome IN ('running', 'succeeded', 'failed', 'abandoned', 'skipped'));
+        END
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_JobRun_JobName_StartedAt' AND object_id = OBJECT_ID(N'dbo.JobRun'))

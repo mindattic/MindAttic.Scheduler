@@ -70,6 +70,7 @@ would unregister every Scheduler job). Write `"jobs": []` to really have none.
 | `timeLimit` | no | Kill the run after this long (`hh:mm:ss`, `00:00:00` = never). Default 72 hours, the Windows default. |
 | `keepRunning` | no | `true` for a daemon: no time limit (a `timeLimit` is refused), restarted up to 3 times a minute apart if it fails, and started by the install if it isn't running, so retiring its old task doesn't leave it down until the next logon. |
 | `scope` | no | Where the job runs in the mesh (M.SCHD-T150, [MESH_JOBS.md](MESH_JOBS.md)): `machine` (default) on every node, `pinned` only on the machine `pin` names, `mesh` on one node per firing (its lease in the shared mesh database). A pinned daemon or GUI program is registered disabled off its pin; a mesh job must run through the run wrapper and can't be `keepRunning`. |
+| `onlyWhileRunning` | no | Process names, without `.exe` (`["idiotproof-hub"]`): the run wrapper starts the command only while at least one of them runs, in any session (M.SCHD-T324). Otherwise the firing spawns nothing, exits 0 and is recorded in the run log as `skipped` with the reason (`idiotproof-hub not running`). Only the run wrapper checks it, so a `keepRunning` daemon can't have it, and a GUI program (or a machine without the wrapper) runs regardless, with a warning from install.ps1. Every `IdiotProof.*` job is gated on the IdiotProof Hub this way. |
 | `pin` | with `pinned` | The machine a pinned job runs on, as the mesh names it (`Machine` in `%APPDATA%\MindAttic\Mesh\database.json`, else the computer name in lower case). A `pin` alone means `pinned`. |
 | `enabled` | no | `false` to register the task disabled. Default `true`. Applied explicitly on every install, so a disabled job stays disabled across reinstalls and a re-enabled one comes back; the Scheduler jobs dashboard (M.SCHD-T38) toggles this field rather than calling `Disable-ScheduledTask` by hand. |
 
@@ -86,7 +87,8 @@ G HUB's `lghub_agent` once it leaks past 2 GB (logged to
 
 An overnight job with no time of its own says `"schedule": { "daily": "auto" }` (optionally with
 `daysOfWeek`) and the arranger picks its start, so no two overnight jobs start at once and all of
-them are done by 08:00. Any explicit `HH:mm` pins a job: the arranger never moves it, and plans the
+them run between 02:00 and 08:00 (the start hour is the Vault setting "Nightly jobs start at (hour)",
+`OvernightStartHour`, default 2; M.SCHD-T324). The pinned nightly jobs start at or after 02:00 too. Any explicit `HH:mm` pins a job: the arranger never moves it, and plans the
 auto jobs around the pinned ones (and around every-N jobs' fire minutes).
 
 - **arrangement.json.** The arranged starts live in
@@ -112,10 +114,11 @@ auto jobs around the pinned ones (and around every-N jobs' fire minutes).
   it gets a placeholder (02:00, then 7 minutes apart in manifest order) and a warning. The install
   never fails over a missing slot. `-ArrangementPath` and `-CliPath` point it elsewhere (the tests
   do); the arranger is only run when `-ArrangementPath` is the default file, the one the CLI writes.
-- **Scheduler.Arrange**, pinned at 23:30, runs `mindattic-scheduler arrange` nightly: it keeps
-  tonight's slots unless something is wrong (a new or removed auto job, two starts colliding, a
-  predicted finish after 08:00), re-placing them from measured durations, then reruns install.ps1.
-  `arrange --optimize` re-plans from scratch, heaviest first from midnight.
+- **Scheduler.Arrange**, pinned at 02:00 as the window opens, runs `mindattic-scheduler arrange` nightly: it keeps
+  tonight's slots unless something is wrong (a new or removed auto job, two starts colliding, a slot
+  before the window opens, a predicted finish after 08:00), re-placing them from measured durations, then reruns install.ps1.
+  `arrange --optimize` re-plans from scratch, heaviest first from the window's start. Its own run is a
+  pinned block at 02:00, so the slots it places start after it and tonight's jobs get the new times.
 - **The overnight lock.** Every auto job runs with `--exclusive`: the run wrapper takes the named
   mutex `Local\MindAttic.Scheduler.Overnight` first, so a job that overruns makes the next one wait
   (the wait is recorded) instead of piling on top of it. Pinned and every-N jobs don't take it.

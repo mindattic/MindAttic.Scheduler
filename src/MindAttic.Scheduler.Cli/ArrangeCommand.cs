@@ -8,7 +8,7 @@ internal static class ArrangeCommand
     public static int Execute(Flags flags)
     {
         flags.AllowOnly("optimize", "dry-run", "json", "no-install");
-        var arranger = new Arranger(db: SchedulerDb.FromEnvironment());
+        var arranger = new Arranger(db: SchedulerDb.FromEnvironment()) { WindowStart = SchedulerVaultSettings.Load().OvernightStartHour * 60 };
         var result = arranger.Plan(optimize: flags.Has("optimize"));
         var dryRun = flags.Has("dry-run");
 

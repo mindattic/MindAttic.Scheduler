@@ -6,7 +6,7 @@ namespace MindAttic.Scheduler.Core;
 /// <summary>
 /// The Scheduler's tunable numbers in MindAttic Vault (M.SCHD-T150), edited in MindAttic.Vault.Desktop at the Scheduler tab:
 /// <c>%LOCALAPPDATA%\MindAttic\Scheduler\settings.json</c>, per machine (Local). Today these are the mesh job lease's numbers
-/// (docs/MESH_JOBS.md).
+/// (docs/MESH_JOBS.md) and the hour the overnight window opens.
 /// </summary>
 [SettingsApp(AppId, "MindAttic.Scheduler", Local = true, Icon = "calendar",
     Description = "Runs the workspace's scheduled upkeep jobs on every mesh node: which node runs a mesh job, and for how long it holds it.")]
@@ -44,6 +44,11 @@ public sealed class SchedulerVaultSettings
         Help = "How long one connect to the shared mesh database waits.")]
     [SettingRange(1, 300)]
     public int MeshConnectTimeoutSeconds { get; set; } = 5;
+
+    [Setting("Nightly jobs start at (hour)", Group = "Overnight jobs", Order = 1,
+        Help = "The hour (0-23, local time) the overnight window opens: Scheduler.Arrange places the \"daily\": \"auto\" jobs from here until 08:00 (M.SCHD-T324).")]
+    [SettingRange(0, 23)]
+    public int OvernightStartHour { get; set; } = 2;
 
     /// <summary>This machine's settings, seeding the Vault file with the defaults the first time; the defaults when it can't be read.</summary>
     public static SchedulerVaultSettings Load()

@@ -79,6 +79,17 @@ public sealed class RunLog
         return key;
     }
 
+    /// <summary>Records a firing that didn't run its command (M.SCHD-T324): outcome <c>skipped</c>, exit code 0, and why.</summary>
+    public void Skip(string job, DateTimeOffset at, string reason, int? pid = null)
+    {
+        var op = new SpoolOp("skip", Guid.NewGuid(), at) { Job = job, Host = HostName, Pid = pid ?? Environment.ProcessId, Note = reason };
+        Write(op, c =>
+        {
+            TryFlush(c);
+            Apply(c, null, op);
+        });
+    }
+
     /// <summary>Records when the command actually started (after any lock wait).</summary>
     public void MarkStarted(Guid key, DateTimeOffset startedAt) =>
         Write(new SpoolOp("started", key, startedAt), null);
@@ -163,6 +174,18 @@ public sealed class RunLog
                 cmd.Parameters.AddWithValue("@host", op.Host ?? HostName);
                 cmd.Parameters.AddWithValue("@pid", (object?)op.Pid ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ex", op.Exclusive ?? false);
+                break;
+            case "skip":
+                cmd.CommandText =
+                    """
+                    IF NOT EXISTS (SELECT 1 FROM dbo.JobRun WHERE RunKey = @k)
+                    INSERT dbo.JobRun (RunKey, JobName, Host, Pid, Exclusive, QueuedAt, StartedAt, EndedAt, ExitCode, Outcome, Note)
+                    VALUES (@k, @job, @host, @pid, 0, @at, @at, @at, 0, 'skipped', @note)
+                    """;
+                cmd.Parameters.AddWithValue("@job", op.Job ?? "");
+                cmd.Parameters.AddWithValue("@host", op.Host ?? HostName);
+                cmd.Parameters.AddWithValue("@pid", (object?)op.Pid ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@note", (object?)op.Note ?? DBNull.Value);
                 break;
             case "started":
                 cmd.CommandText = "UPDATE dbo.JobRun SET StartedAt = @at WHERE RunKey = @k";
@@ -332,5 +355,6 @@ public sealed class RunLog
         public int? Pid { get; init; }
         public bool? Exclusive { get; init; }
         public int? ExitCode { get; init; }
+        public string? Note { get; init; }
     }
 }

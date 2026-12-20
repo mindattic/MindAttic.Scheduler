@@ -14,7 +14,8 @@ public sealed record ManifestJob(
     bool Enabled,
     JobScope Scope = JobScope.Machine,
     string? Pin = null,
-    string? ScopeProblem = null)
+    string? ScopeProblem = null,
+    IReadOnlyList<string>? OnlyWhileRunning = null)
 {
     /// <summary>The value of <c>daily</c> that means "the arranger picks the time".</summary>
     public const string Auto = "auto";
@@ -50,7 +51,8 @@ public sealed record ManifestJob(
             list.Add(new ManifestJob(name, schedule, estimate,
                 KeepRunning: Bool(j, "keepRunning") == true,
                 Enabled: Bool(j, "enabled") != false,
-                Scope: scope, Pin: pin, ScopeProblem: problem));
+                Scope: scope, Pin: pin, ScopeProblem: problem,
+                OnlyWhileRunning: ProcessNames(j)));
         }
         return list;
     }
@@ -66,6 +68,18 @@ public sealed record ManifestJob(
         if (scope == JobScope.Pinned && pin is null)
             return (JobScope.Machine, null, $"{name} is pinned but names no 'pin' machine; it runs on every machine");
         return (scope, scope == JobScope.Pinned ? pin : null, null);
+    }
+
+    /// <summary>The job's <c>onlyWhileRunning</c> (M.SCHD-T324): process names, ".exe" dropped; null when it has none.</summary>
+    private static IReadOnlyList<string>? ProcessNames(JsonElement j)
+    {
+        if (!j.TryGetProperty("onlyWhileRunning", out var v) || v.ValueKind != JsonValueKind.Array) return null;
+        var names = v.EnumerateArray()
+            .Where(x => x.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(x.GetString()))
+            .Select(x => x.GetString()!.Trim())
+            .Select(n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n[..^4] : n)
+            .ToArray();
+        return names.Length == 0 ? null : names;
     }
 
     private static ScheduleEntry Entry(JsonElement e)

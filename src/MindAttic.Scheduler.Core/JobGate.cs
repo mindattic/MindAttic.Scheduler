@@ -7,7 +7,8 @@ namespace MindAttic.Scheduler.Core;
 /// job runs only on its pin; a mesh job runs only once its lease is granted, renewed every third of the lease while the command
 /// runs and marked finished when this gate is disposed. A skip says why and exits with <see cref="ExitCode"/>: 0 when the job
 /// is someone else's to run, <see cref="MeshUnreachable"/> when the shared database couldn't be asked, so Task Scheduler shows
-/// a firing no node may have run.
+/// a firing no node may have run. A job with <c>onlyWhileRunning</c> (M.SCHD-T324) is skipped, and the skip recorded, while none
+/// of its processes runs.
 /// </summary>
 public sealed class JobGate : IDisposable
 {
@@ -21,10 +22,12 @@ public sealed class JobGate : IDisposable
     private readonly Timer? renewer;
     private int disposed;
 
-    private JobGate(string job, bool run, string? skipped, int exitCode, Action<string> note, MeshJobLease? lease = null, long generation = 0)
+    private JobGate(string job, bool run, string? skipped, int exitCode, Action<string> note, MeshJobLease? lease = null, long generation = 0,
+        bool recordSkip = false)
     {
         this.job = job;
         Run = run;
+        RecordSkip = recordSkip;
         Skipped = skipped;
         ExitCode = exitCode;
         this.note = note;
@@ -42,12 +45,16 @@ public sealed class JobGate : IDisposable
     /// <summary><c>run</c>'s exit code when it doesn't.</summary>
     public int ExitCode { get; }
 
+    /// <summary>Whether a skip belongs in the run log: this machine's own firing, skipped because the processes it needs aren't running.</summary>
+    public bool RecordSkip { get; }
+
     /// <summary>Checks <paramref name="job"/> against its jobs.json entry in <paramref name="manifestPath"/> on this machine.
     /// A job missing from the manifest (or a manifest that can't be read) runs as a machine job, so the gate never stops a job it
     /// can't place. <paramref name="note"/> hears every skip and every warning; <paramref name="node"/> and
-    /// <paramref name="sleep"/> replace this machine's mesh config and the retry wait (tests).</summary>
+    /// <paramref name="sleep"/> replace this machine's mesh config and the retry wait, <paramref name="isRunning"/> the process
+    /// check (tests).</summary>
     public static JobGate For(string job, string manifestPath, SchedulerVaultSettings settings, Action<string> note,
-        Func<(string Machine, MeshJobLease? Lease)>? node = null, Action<TimeSpan>? sleep = null)
+        Func<(string Machine, MeshJobLease? Lease)>? node = null, Action<TimeSpan>? sleep = null, Func<string, bool>? isRunning = null)
     {
         ManifestJob? entry = null;
         try { entry = ManifestJob.Load(manifestPath).FirstOrDefault(j => string.Equals(j.Name, job, StringComparison.OrdinalIgnoreCase)); }
@@ -58,7 +65,7 @@ public sealed class JobGate : IDisposable
         if (entry is null || entry.Scope == JobScope.Machine)
         {
             if (entry?.ScopeProblem is { } problem) note(problem);
-            return new(job, true, null, 0, note);
+            return Idle(entry, note, isRunning) ?? new(job, true, null, 0, note);
         }
 
         var (machine, lease) = (node ?? (() => MeshJobLease.ForThisMachine(settings)))();
@@ -68,6 +75,7 @@ public sealed class JobGate : IDisposable
             note(decision.Skipped!);
             return new(job, false, decision.Skipped, 0, note);
         }
+        if (Idle(entry, note, isRunning) is { } idle) return idle;
         if (!decision.NeedsLease) return new(job, true, null, 0, note);
         if (lease is null) return new(job, true, null, 0, note);
         try { MeshJobLease.KeyOf(job); }
@@ -100,6 +108,25 @@ public sealed class JobGate : IDisposable
                 (sleep ?? Thread.Sleep)(TimeSpan.FromSeconds(Math.Max(0, settings.MeshClaimRetryDelaySeconds)));
             }
         }
+    }
+
+    /// <summary>A recorded skip when <paramref name="entry"/> names processes in <c>onlyWhileRunning</c> and none of them runs in any
+    /// session; null when it may run.</summary>
+    private static JobGate? Idle(ManifestJob? entry, Action<string> note, Func<string, bool>? isRunning)
+    {
+        if (entry?.OnlyWhileRunning is not { Count: > 0 } names) return null;
+        if (names.Any(isRunning ?? IsRunning)) return null;
+        var why = $"{string.Join(" or ", names)} not running";
+        note($"{entry.Name}: {why}; skipped");
+        return new(entry.Name, false, why, 0, note, recordSkip: true);
+    }
+
+    /// <summary>Whether a process named <paramref name="name"/> (no ".exe") runs in any session.</summary>
+    internal static bool IsRunning(string name)
+    {
+        var found = System.Diagnostics.Process.GetProcessesByName(name);
+        foreach (var p in found) p.Dispose();
+        return found.Length > 0;
     }
 
     private void Renew()

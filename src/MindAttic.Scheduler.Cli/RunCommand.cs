@@ -25,7 +25,11 @@ internal static class RunCommand
 
         // M.SCHD-T150: a pinned job runs only on its pin and a mesh job only where its lease is granted; a skip isn't a run.
         using var gate = JobGate.For(parsed.Job, SchedulerPaths.Manifest, SchedulerVaultSettings.Load(), Note);
-        if (!gate.Run) return gate.ExitCode;
+        if (!gate.Run)
+        {
+            if (gate.RecordSkip) RecordSkip(parsed.Job, queuedAt, gate.Skipped!);
+            return gate.ExitCode;
+        }
 
         RunLog? log = null;
         Guid key = Guid.Empty;
@@ -116,6 +120,18 @@ internal static class RunCommand
             Console.Error.WriteLine($"mindattic-scheduler: could not start '{program}': {ex.Message}");
             return CouldNotStart;
         }
+    }
+
+    /// <summary>A skipped firing in the run log (M.SCHD-T324); like every run log write, it never fails the job.</summary>
+    private static void RecordSkip(string job, DateTimeOffset at, string reason)
+    {
+        try
+        {
+            var log = new RunLog(SchedulerDb.FromEnvironment());
+            log.Skip(job, at, reason);
+            if (log.LastError is { } e) Warn($"the run log is spooled ({e.GetType().Name}: {FirstLine(e.Message)})");
+        }
+        catch (Exception ex) { Warn($"skip not recorded ({ex.GetType().Name}: {FirstLine(ex.Message)})"); }
     }
 
     private static void Safe(Action a)

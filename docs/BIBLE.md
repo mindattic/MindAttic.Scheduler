@@ -22,7 +22,7 @@ run log that a WPF dashboard shows.
   exit code (spooling to `spool.jsonl` when the database is unreachable) and keeps Task Scheduler's Last Run
   Result accurate.
 - **Overnight jobs arrange themselves.** `"daily": "auto"` jobs get staggered slots, heaviest first from
-  midnight, all done by 08:00, under one overnight lock.
+  02:00, all done by 08:00, under one overnight lock.
 - **Runtime jobs for apps.** Apps such as Psst add and cancel their own jobs through `scheduler job ...`
   under `\MindAttic\Scheduler\<owner>\`, which `install.ps1` never touches.
 - **A dashboard.** `MindAttic.Scheduler.Desktop.exe` lists every job (manifest and runtime) with its

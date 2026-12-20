@@ -15,6 +15,7 @@
     },
     {
       "name": "IdiotProof.ResearchScan",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof research scan: one pass an hour, run in the IdiotProof Hub (`idiotproof research scan`), the one process that talks to Alpaca and the database. Needs the Hub service running.",
@@ -26,6 +27,7 @@
     },
     {
       "name": "IdiotProof.MomentumCollect",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: imports Momentum.'s new videos and extracts their picks, through the Hub. Local (Central) times; in ET: 07:00, 08:00, 08:45, 19:15, 20:00, 20:45, 21:30, 22:30.",
@@ -36,6 +38,7 @@
     },
     {
       "name": "IdiotProof.MomentumVerify",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: checks Momentum.'s finished sessions against Alpaca bars and rewrites the claims report, through the Hub. 19:10 Central = 20:10 ET.",
@@ -46,6 +49,7 @@
     },
     {
       "name": "IdiotProof.GapperRadar",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: ranks the next session's possible gappers (gapper study signs plus Momentum.'s picks) into the 'Gapper radar' Alpaca paper watchlist and saves the list under D:\\IdiotProofData\\radar, through the Hub. In ET: 20:20, 21:45, 22:45, 08:55.",
@@ -56,6 +60,7 @@
     },
     {
       "name": "IdiotProof.MomentumArm",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof paper forward test (amendment 04): at 09:29 ET arms one 1-share Paper strategy per Momentum. pick (premarket-high break), through the Hub; never Live. It skips weekends and NYSE holidays and does nothing after the 15:30 ET entry window, so a late catch-up run is harmless.",
@@ -66,6 +71,7 @@
     },
     {
       "name": "IdiotProof.MomentumExpire",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: after the close (16:05 ET) deactivates the day's flat Momentum pick paper strategies, so a day's premarket-high levels never carry into the next session, through the Hub.",
@@ -76,6 +82,7 @@
     },
     {
       "name": "IdiotProof.GapperRetire",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: at 09:45 ET, after every gapper's 09:28 sell-by, soft-deletes (reversible) the day's flat Paper gapper strategies so none trades the next session on a stale signal; one still booking a position is retried next run (IP-T590). Log: scheduler-jobs.log.",
@@ -86,6 +93,7 @@
     },
     {
       "name": "IdiotProof.HistoryRoll",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: at 20:30 ET keeps the permanent history a rolling five-year window (IP-T793): deletes everything older than five years before today, then fills what is missing through yesterday (daily bars market-wide, 1-minute bars for each new +20% gapper day and the session before, market-wide news, splits and EDGAR filings). Log: scheduler-jobs.log.",
@@ -106,6 +114,7 @@
     },
     {
       "name": "IdiotProof.AllDayMovers",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof all-day market data collector (IP-T601): every 5 minutes folds the top movers and most-actives into D:\\IdiotProofData\\all-day-movers\\<date>.json; once a day after 16:30 ET queues the day's movers for history backfill and runs the gapper journal. A no-op outside 03:55-20:05 ET and on weekends. Log: scheduler-jobs.log.",
@@ -116,6 +125,7 @@
     },
     {
       "name": "IdiotProof.DataMirror",
+      "onlyWhileRunning": ["idiotproof-hub"],
       "scope": "pinned",
       "pin": "snowcrash",
       "description": "IdiotProof: mirrors D:\\IdiotProofData (gapper-study bars, SEC company facts, FINRA, halts, radar, momentum; ~35 GB) to R:\\Backup\\IdiotProofData with robocopy /MIR, only what changed, build scratch folders skipped (IP-T581). Overnight, at the slot Scheduler.Arrange gives it; the overnight lock keeps it from overlapping the Launcher backup or any other arranged job. Log: scheduler-jobs.log.",
@@ -290,15 +300,15 @@
       "description": "Ticket database nightly reconcile (M.TIX-T416): rebuilds data/Tickets.db whole from SQL Server, checks row counts and every ticket's checksum against it, rebuilds or reorganizes fragmented indexes and updates statistics. Exits non-zero on a mismatch.",
       "command": "\"%USERPROFILE%\\.dotnet\\tools\\tickets.exe\" db reconcile",
       "workingDirectory": "%MINDATTIC_WORKSPACE%",
-      "schedule": { "daily": "00:30" },
+      "schedule": { "daily": "02:30" },
       "timeLimit": "01:00:00"
     },
     {
       "name": "Scheduler.Arrange",
       "scope": "machine",
-      "description": "Arranges tonight's overnight jobs (M.SCHD-T42): mindattic-scheduler arrange keeps the \"daily\": \"auto\" slots in %LOCALAPPDATA%\\MindAttic\\Scheduler\\arrangement.json, re-placing them from each job's measured run time (else its estimate) only when something is wrong - a new or removed job, two starts colliding, or a predicted finish after 08:00 - then reruns install.ps1 so Task Scheduler has the new times. Pinned at 23:30, before the window it arranges.",
+      "description": "Arranges tonight's overnight jobs (M.SCHD-T42): mindattic-scheduler arrange keeps the \"daily\": \"auto\" slots in %LOCALAPPDATA%\\MindAttic\\Scheduler\\arrangement.json, re-placing them from each job's measured run time (else its estimate) only when something is wrong - a new or removed job, two starts colliding, or a slot before 02:00, a predicted finish after 08:00 - then reruns install.ps1 so Task Scheduler has the new times. Pinned at 02:00, when the window opens (M.SCHD-T324: nothing nightly starts before 02:00); the slots it places start after its own run, so tonight's arranged jobs pick up the new times.",
       "command": "\"%MINDATTIC_RELEASE%MindAttic.Scheduler\\mindattic-scheduler.exe\" arrange",
-      "schedule": { "daily": "23:30" },
+      "schedule": { "daily": "02:00" },
       "timeLimit": "00:30:00"
     }
   ]

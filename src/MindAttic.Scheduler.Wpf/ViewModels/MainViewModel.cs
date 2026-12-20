@@ -130,7 +130,7 @@ public sealed class MainViewModel : ObservableObject
         {
             (arranger, result) = await Task.Run(() =>
             {
-                var a = new Arranger(db: SchedulerDb.FromEnvironment());
+                var a = new Arranger(db: SchedulerDb.FromEnvironment()) { WindowStart = SchedulerVaultSettings.Load().OvernightStartHour * 60 };
                 return (a, a.Plan(optimize: true));
             });
         }

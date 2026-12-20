@@ -257,6 +257,16 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
         if ($scope -eq 'mesh' -and $keepRunning) { throw "Job '$name': a keepRunning daemon can't be a mesh job; a mesh job runs once per firing." }
         if ($scope -eq 'mesh' -and $name.Length -gt 54) { throw "Job '$name': a mesh job's name has at most 54 characters (its SCHED_JOB: lease key)." }
 
+        # onlyWhileRunning (M.SCHD-T324): process names; the run wrapper skips a firing (and records the skip) while none of them runs.
+        $onlyWhile = @()
+        if ($null -ne $j.onlyWhileRunning) {
+            $onlyWhile = @($j.onlyWhileRunning)
+            if ($j.onlyWhileRunning -isnot [array] -or $onlyWhile.Count -eq 0 -or @($onlyWhile | Where-Object { $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) {
+                throw "Job '$name': onlyWhileRunning must be a list of process names, e.g. [""idiotproof-hub""]."
+            }
+            if ($keepRunning) { throw "Job '$name': a keepRunning daemon can't be onlyWhileRunning; only the run wrapper checks it, and a daemon skips the wrapper." }
+        }
+
         $jobs += [pscustomobject]@{
             Name             = $name
             Command          = [Environment]::ExpandEnvironmentVariables([string]$j.command)
@@ -271,6 +281,7 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
             Estimate         = $estimate
             Scope            = $scope
             Pin              = $pin
+            OnlyWhileRunning = $onlyWhile
         }
     }
     , $jobs
@@ -518,6 +529,9 @@ function Install-SchedulerJobs {
         $job | Add-Member -NotePropertyName Wrapped -NotePropertyValue (Test-JobWrapped $job $CliPath) -Force
         if ($job.Scope -eq 'mesh' -and -not $job.Wrapped) {
             throw "Job '$($job.Name)' is a mesh job but wouldn't run through the run wrapper $CliPath (a GUI program, or the wrapper isn't installed), so every node would run it. Deploy the wrapper (run.ps1 -Redeploy) or change its scope."
+        }
+        if ($job.OnlyWhileRunning.Count -gt 0 -and -not $job.Wrapped) {
+            Write-Warning "Job '$($job.Name)' is onlyWhileRunning ($($job.OnlyWhileRunning -join ', ')) but doesn't run through the run wrapper $CliPath (a GUI program, or the wrapper isn't installed), so it runs whether or not they do."
         }
         $offPin = $job.Scope -eq 'pinned' -and -not [string]::Equals($job.Pin, $machine, [StringComparison]::OrdinalIgnoreCase)
         $job | Add-Member -NotePropertyName OffPin -NotePropertyValue ($offPin -and -not $job.Wrapped) -Force
