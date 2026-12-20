@@ -301,7 +301,7 @@ _Nothing recorded yet._
 | M.SCHD-T278 | 2026-12-07 | feature | open | src/MindAttic.Scheduler.Electron exists on the kit, opens the standard shell, and starts or reuses the UiHost | — |
 | M.SCHD-T279 | 2026-12-07 | feature | open | MindAttic.Scheduler.Electron opens the kit shell and connects to the UiHost | — |
 | M.SCHD-T280 | 2026-12-07 | feature | open | Scaffold src/MindAttic.Scheduler.Electron with the kit | — |
-| M.SCHD-T281 | 2026-12-07 | feature | open | Scaffold src/MindAttic.Scheduler.Electron with the kit | — |
+| M.SCHD-T281 | 2026-12-07 | feature | closed | Scaffold src/MindAttic.Scheduler.Electron with the kit | af17eca |
 | M.SCHD-T282 | 2026-12-07 | feature | open | Electron main starts or reuses the Scheduler UiHost and the renderer reads its state | — |
 | M.SCHD-T283 | 2026-12-07 | feature | open | The jobs grid and the schedule editor work in Electron at parity or better | — |
 | M.SCHD-T284 | 2026-12-07 | feature | open | The jobs grid with toolbar and status bar in Electron at parity | — |
