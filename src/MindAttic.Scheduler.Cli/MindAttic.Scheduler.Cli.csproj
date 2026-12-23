@@ -8,8 +8,6 @@
     <!-- M.SCHD-T42: the run wrapper, the overnight arranger and the run log, deployed by run.ps1
          next to the dashboard as R:\MindAttic\Apps\MindAttic.Scheduler\Release\mindattic-scheduler.exe. -->
     <AssemblyName>mindattic-scheduler</AssemblyName>
-    <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
-    <Version>1.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
