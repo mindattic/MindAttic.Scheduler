@@ -17,13 +17,15 @@ MindAttic.Scheduler is the one home for every scheduled job on the owner's PC. E
 jobs arrange themselves; apps add their own runtime jobs; a WPF dashboard shows and edits them all. It also keeps
 the local databases safe: a nightly local SQL backup and a DbSync engine that copies every local database to a
 remote SQL server. The finished product runs every job from current R: deploys, with no Azure leftovers, and copies
-the databases off-site every night.
+the databases off-site every night. An Electron edition of the dashboard is approved and will replace the WPF one (E10).
 
 ## 2. Scope boundary
 ### 2.1 In the product
 - The manifest, `install.ps1`, quiet headless jobs, daemon restart.
 - The run wrapper, run log with spooling, overnight arrangement and lock.
 - Runtime jobs for apps and the jobs dashboard.
+- The Electron jobs dashboard (`MindAttic.Scheduler.Electron.exe` over `MindAttic.Scheduler.UiHost`), which replaces
+  the WPF dashboard after the owner signs off parity.
 - Local SQL backup and off-site DbSync.
 - The R: run menu.
 ### 2.2 Never in the product
@@ -41,7 +43,8 @@ the databases off-site every night.
 - **Task Scheduler** fires the jobs; **the run log** keeps their history.
 
 ## 4. Requirements
-Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in §7 that delivers it.
+Status is **built** (closed ticket, with evidence), **MS-n** (the milestone in §7 that delivers it) or
+**unscheduled** (approved, not yet on a milestone).
 
 ### E1. Manifest and install — M.SCHD-T97 — built
 #### F1.1 One manifest — M.SCHD-T98 — built
@@ -122,12 +125,86 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 - **S9.2.1 Docs match 1.1** — M.SCHD-T129 — MS-137
 - **S9.2.2 Owner signs off 1.1** — M.SCHD-T130 — MS-137 (owner hands-on)
 
+### E10. Electron app — M.SCHD-T268 — unscheduled
+As the owner, I want the jobs dashboard as an Electron app that works at least as well as the WPF one (MAT-T587), so
+no XAML is left (MAT-T732). `MindAttic.Scheduler.Electron.exe` is Electron with a sandboxed React renderer on the
+shared kit `@mindattic/electron-*`, over a headless .NET `MindAttic.Scheduler.UiHost` on
+`MindAttic.Components.Electron.Host`. The app writes no shell, transport, theme or controls of its own; a control the
+kit lacks is added to the kit first. It follows `mindattic-agent-standard/docs/ELECTRON-STANDARD.md`;
+`docs/ELECTRON-PORT.md` lists the WPF app's callers, views and contract map.
+
+The screens are the jobs grid with its toolbar and status bar, the schedule editor, the optimize preview and the
+last-night report, at parity or better. The WPF status bar's "(Azure mirror: not yet available)" label is not carried
+over. The CLI, `jobs.json` and the Task Scheduler jobs do not change.
+
+#### F10.1 Callers and contract — M.SCHD-T318 — unscheduled
+Acceptance: Given the WPF app, when the feature is done, then every caller is listed as kept, repointed or shimmed,
+and `contract.ts` with its generated C# declares every method, state path and event the WPF UI uses.
+- **Caller inventory in `docs/ELECTRON-PORT.md`** — M.SCHD-T319 (task) — built. Evidence: b51df5b.
+- **`contract.ts` and the generated C#** — M.SCHD-T320 (task)
+
+#### F10.2 Headless jobs model and UiHost — M.SCHD-T269 — unscheduled
+- **S10.2.1 Jobs model runs without WPF** — M.SCHD-T270 — unscheduled
+  Acceptance: Given the view models in `MindAttic.Scheduler.Core`, when the solution builds, then Core references no
+  WPF and the WPF app still works on top of them. Task: M.SCHD-T271.
+- **S10.2.2 UiHost serves the jobs model** — M.SCHD-T273 — unscheduled
+  Acceptance: Given a running UiHost, when a client connects, then it reads the jobs state and can call every command
+  in the contract. Task: M.SCHD-T275.
+- **S10.2.3 The Electron app is in this specification** — M.SCHD-T276 — unscheduled
+  Acceptance: Given this file, then E10 names the app's features and stories before the screens are built.
+  Task: M.SCHD-T277.
+
+#### F10.3 Electron app scaffold — M.SCHD-T278 — unscheduled
+- **S10.3.1 The app starts and connects** — M.SCHD-T279 — unscheduled
+  Acceptance: Given the app is started, then it opens the kit shell, starts or reuses the UiHost and renders its state.
+  Tasks: M.SCHD-T281 (scaffold, built: af17eca), M.SCHD-T282 (connect to the UiHost).
+- **The app carries the Scheduler's icon** — M.SCHD-T325 (task) — built. Evidence: f37f9c5.
+
+#### F10.4 Jobs and schedules — M.SCHD-T283 — unscheduled
+- **S10.4.1 Jobs grid** — M.SCHD-T284 — unscheduled
+  As the owner, I want the jobs grid with its toolbar and status bar, so I see every job and enable or disable it.
+  Task: M.SCHD-T285.
+- **S10.4.2 Schedule editor** — M.SCHD-T286 — unscheduled
+  Acceptance: Given a job whose schedule can be edited, when I save a valid schedule, then `jobs.json` is updated and
+  installed; an invalid one keeps the dialog open with the error. Task: M.SCHD-T287.
+
+#### F10.5 Overnight planning — M.SCHD-T288 — unscheduled
+- **S10.5.1 Optimize preview** — M.SCHD-T289 — unscheduled
+  Acceptance: Given a preview of the arranged night, when I apply it, then it is saved and installed, and the dialog
+  cannot be closed while that runs. Task: M.SCHD-T290.
+- **S10.5.2 Last-night report** — M.SCHD-T291 — unscheduled
+  Acceptance: Given the run log, when I open Last night, then I see that night's runs with problems marked and can
+  step to the previous and next night. Task: M.SCHD-T292.
+
+#### F10.6 Desktop integration — M.SCHD-T321 — unscheduled
+Acceptance: Given the WPF app reads no arguments and has no tray or deep links, then the Electron app adds only the
+kit's standard single-instance lock, the `mindattic-scheduler` protocol and a `--tour` demo mode that changes no job.
+
+#### F10.7 Build and release beside WPF — M.SCHD-T293 — unscheduled
+- **S10.7.1 Electron ships beside WPF** — M.SCHD-T294 — unscheduled
+  Acceptance: Given a release, then `R:\Apps\MindAttic.Scheduler\` holds the Electron app and UiHost beside the WPF
+  exe and the CLI. Task: M.SCHD-T295.
+- **One version for every Scheduler build** — M.SCHD-T326 (task) — built. Evidence: 22c29e8.
+
+#### F10.8 Parity check and default switch — M.SCHD-T296 — unscheduled
+- **S10.8.1 Parity recorded** — M.SCHD-T297 — unscheduled
+  Acceptance: Given both apps, then a written check of the grid and every dialog is recorded. Task: M.SCHD-T298.
+- **S10.8.2 Electron is the default** — M.SCHD-T299 — unscheduled (requires S10.8.1)
+  Acceptance: Given the recorded parity check, then the default entry starts the Electron app and the WPF app is still
+  installed (until F10.9). Task: M.SCHD-T300.
+
+#### F10.9 Retire the WPF app — M.SCHD-T322 — unscheduled
+Acceptance: Given the owner has signed off the parity check, then `src/MindAttic.Scheduler.Wpf`, its tests and its
+`MindAttic.Components.Wpf` reference are deleted, and `beside` is removed from `.agent/publish.json`.
+
 ### Coordination
 - **Scheduler follows the GridGame move** — M.SCHD-T94 — lives in GridGame.Unity's rename feature (GG-T2261).
 
 ## 5. Non-functional requirements
 - Windows Task Scheduler on the user's Interactive token; no stored password, no elevation, no window.
-- Core and CLI `net10.0`; dashboard `net10.0-windows`; NUnit and Pester tests.
+- Core and CLI `net10.0`; WPF dashboard `net10.0-windows`; NUnit and Pester tests.
+- Electron app: sandboxed renderer, talking to the UiHost over an authenticated loopback WebSocket (JSON-RPC 2.0);
+  NUnit, `node --test` and Playwright tests.
 - Logging never breaks a job; secrets and connection strings only through Vault or `dbsync.json` placeholders.
 
 ## 6. Interfaces and dependencies
@@ -142,10 +219,12 @@ Status is **built** (closed ticket, with evidence) or **MS-n**: the milestone in
 1. **MS-61** (active): every job runs from current paths, nothing points at retired infrastructure, main is green —
    epics E6, E7, E8.
 2. **MS-137**: Scheduler 1.1, off-site database copies — epic E9, ending with polish and release. This is the
-   finished product.
+   finished product, apart from E10.
+3. **Unscheduled**: the Electron app, epic E10. It is approved and on no milestone yet.
 
 ## 8. Change log
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from README, BIBLE, jobs.json, code and the ticket history; DbSync test fixes added to MS-61; MS-137 added as the finishing milestone | MAT-T381 |
 | 2026-11-30 | MAT-T462 single-source pass: 4 renamed (E8 Database copies are reliable, features as outcomes); single-feature E8 kept as the reliability outcome that MS-137 builds on; 3 requires added (daemon job waits on M.ORCH-T2360, off-site copies wait on Hetzner MAT-T221 and on T122) | MAT-T464 |
+| 2026-12-23 | Electron app added as E10 (M.SCHD-T268, MAT-T587), including the MAT-T732 amendment that deletes the WPF dashboard after parity sign-off | M.SCHD-T277 |
