@@ -1,4 +1,4 @@
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>The schedule shapes the plain-English builder offers (M.SCHD-T38; Overnight, M.SCHD-T42).</summary>
 public enum ScheduleKind

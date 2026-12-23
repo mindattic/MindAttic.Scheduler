@@ -1,5 +1,5 @@
 using System.Windows;
-using MindAttic.Scheduler.Wpf.ViewModels;
+using MindAttic.Scheduler.Core.Ui;
 
 namespace MindAttic.Scheduler.Wpf;
 

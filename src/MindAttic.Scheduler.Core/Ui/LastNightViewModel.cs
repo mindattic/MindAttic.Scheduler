@@ -1,9 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using MindAttic.Components.Wpf.Mvvm;
-using MindAttic.Scheduler.Core;
 
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>One overnight job's row in the Last night view.</summary>
 /// <param name="historyKnown">False when the run log couldn't be read: no run doesn't mean missed then.</param>
@@ -35,6 +33,7 @@ public sealed class NightRowViewModel(NightRow row, DateOnly night, bool history
 /// </summary>
 public sealed class LastNightViewModel : ObservableObject
 {
+    private readonly IUiDispatcher ui;
     private DateOnly night = NightReport.DefaultNight(DateTimeOffset.Now);
     private string status = "";
     private bool isLoading;
@@ -43,7 +42,11 @@ public sealed class LastNightViewModel : ObservableObject
     private RelayCommand? nextCommand;
     private RelayCommand? refreshCommand;
 
-    public LastNightViewModel() => _ = LoadAsync();
+    public LastNightViewModel(IUiDispatcher ui)
+    {
+        this.ui = ui;
+        _ = LoadAsync();
+    }
 
     public ObservableCollection<NightRowViewModel> Rows { get; } = [];
 
@@ -55,6 +58,7 @@ public sealed class LastNightViewModel : ObservableObject
             if (!Set(ref night, value)) return;
             Raise(nameof(NightText));
             Raise(nameof(CanGoNext));
+            nextCommand?.NotifyCanExecuteChanged();
             _ = LoadAsync();
         }
     }
@@ -67,7 +71,16 @@ public sealed class LastNightViewModel : ObservableObject
     /// <summary>A one-line summary of the night, or why it couldn't be read.</summary>
     public string Status { get => status; private set => Set(ref status, value); }
 
-    public bool IsLoading { get => isLoading; private set => Set(ref isLoading, value); }
+    public bool IsLoading
+    {
+        get => isLoading;
+        private set
+        {
+            if (!Set(ref isLoading, value)) return;
+            refreshCommand?.NotifyCanExecuteChanged();
+            nextCommand?.NotifyCanExecuteChanged();   // the clock may have opened another night since.
+        }
+    }
 
     public ICommand PreviousCommand => previousCommand ??= new RelayCommand(() => Night = Night.AddDays(-1));
     public ICommand NextCommand => nextCommand ??= new RelayCommand(() => Night = Night.AddDays(1), () => CanGoNext);
@@ -83,18 +96,26 @@ public sealed class LastNightViewModel : ObservableObject
         try
         {
             var (rows, dbNote) = await Task.Run(() => Build(forNight));
-            if (mine != generation) return;
-            foreach (var row in rows) Rows.Add(new NightRowViewModel(row, forNight, historyKnown: dbNote is null));
-            Status = dbNote ?? Summarize(rows);
+            await ui.InvokeAsync(() =>
+            {
+                if (mine != generation) return;
+                foreach (var row in rows) Rows.Add(new NightRowViewModel(row, forNight, historyKnown: dbNote is null));
+                Status = dbNote ?? Summarize(rows);
+            });
         }
         catch (Exception ex)
         {
-            if (mine != generation) return;
-            Status = $"Couldn't read the night: {Display.Reason(ex)}";
+            await ui.InvokeAsync(() =>
+            {
+                if (mine == generation) Status = $"Couldn't read the night: {Display.Reason(ex)}";
+            });
         }
         finally
         {
-            if (mine == generation) IsLoading = false;
+            await ui.InvokeAsync(() =>
+            {
+                if (mine == generation) IsLoading = false;
+            });
         }
     }
 

@@ -125,9 +125,10 @@ Proposed for the contract task (M.SCHD-T320); names follow `scheduler.<noun>.<ve
 | `src/MindAttic.Scheduler.Wpf/LastNightWindow.xaml` | 45 | 14 | "Last night", modeless (one at a time), 820 x 480, centred on the owner; M.SCHD-T292 |
 | `src/MindAttic.Scheduler.Wpf/App.xaml` | 35 | 6 | resources only (theme, `MaButton` style, `BooleanToVisibilityConverter`); deleted with the WPF project |
 
-Supporting code: `ViewModels/` 771 lines (`MainViewModel.cs` 169, `ScheduleEditorViewModel.cs` 240,
+Supporting code, in `src/MindAttic.Scheduler.Core/Ui` since M.SCHD-T271 (line numbers here are from before it):
+771 lines (`MainViewModel.cs` 169, `ScheduleEditorViewModel.cs` 240,
 `LastNightViewModel.cs` 130, `OptimizePreviewViewModel.cs` 116, `JobRowViewModel.cs` 81, `Display.cs` 24,
-`ScheduleKind.cs` 11) and `Converters/EnumMatchConverter.cs` 14.
+`ScheduleKind.cs` 11). `Converters/EnumMatchConverter.cs` (14) stays in the WPF project.
 
 MainWindow (`MainWindow.xaml:5`): title `MindAttic Scheduler`, `Width="1180"`, `Height="640"`, no `MinWidth` or
 `MinHeight`, resizable, default startup location. That is

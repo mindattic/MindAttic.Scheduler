@@ -1,7 +1,4 @@
-using MindAttic.Components.Wpf.Mvvm;
-using MindAttic.Scheduler.Core;
-
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>One row of the jobs grid (M.SCHD-T38): a <see cref="JobStatus"/> plus the enabled
 /// toggle's in-flight state and any error from the last attempt to change it.</summary>

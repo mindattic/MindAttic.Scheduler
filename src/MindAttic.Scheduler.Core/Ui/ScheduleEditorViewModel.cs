@@ -1,8 +1,6 @@
 using System.Text.RegularExpressions;
-using MindAttic.Components.Wpf.Mvvm;
-using MindAttic.Scheduler.Core;
 
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>
 /// The schedule editor dialog's view model (M.SCHD-T38): a plain-English builder (every/daily

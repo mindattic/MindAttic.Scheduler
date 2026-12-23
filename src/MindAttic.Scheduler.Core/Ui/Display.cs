@@ -1,6 +1,4 @@
-using MindAttic.Scheduler.Core;
-
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>How run-history values read in the dashboard (M.SCHD-T42).</summary>
 public static class Display

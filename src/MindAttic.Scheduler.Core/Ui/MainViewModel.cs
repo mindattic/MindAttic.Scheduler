@@ -1,33 +1,35 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using MindAttic.Components.Wpf.Mvvm;
-using MindAttic.Scheduler.Core;
 
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>
 /// The dashboard's main view model (M.SCHD-T38): the job grid, refresh, and opening the schedule
 /// editor; plus (M.SCHD-T42) each job's last result and usual duration from the run log, the
 /// Optimize preview, and the Last night view. Every database read runs off the UI thread, and an
-/// unreachable database only leaves those columns blank and says so in the status bar.
+/// unreachable database only leaves those columns blank and says so in the status bar. Its public
+/// members are called on the UI thread; <see cref="IUiDispatcher"/> brings background results back to it.
 /// </summary>
 public sealed class MainViewModel : ObservableObject
 {
     private readonly IJobProvider provider;
+    private readonly IUiDispatcher ui;
+    private readonly IDialogs dialogs;
     private string? error;
     private bool isRefreshing;
     private RelayCommand? refreshCommand;
-    private RelayCommand? editScheduleCommand;
+    private AsyncRelayCommand? editScheduleCommand;
     private AsyncRelayCommand? optimizeCommand;
     private RelayCommand? lastNightCommand;
     private string historyStatus = "";
     private bool isPlanning;
     private int historyGeneration;
-    private LastNightWindow? lastNightWindow;
 
-    public MainViewModel(IJobProvider provider)
+    public MainViewModel(IJobProvider provider, IUiDispatcher ui, IDialogs dialogs)
     {
         this.provider = provider;
+        this.ui = ui;
+        this.dialogs = dialogs;
         Jobs = [];
         Refresh();
     }
@@ -52,21 +54,26 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Where the run history comes from, or why it couldn't be read.</summary>
     public string HistoryStatus { get => historyStatus; private set => Set(ref historyStatus, value); }
-    public bool IsRefreshing { get => isRefreshing; private set => Set(ref isRefreshing, value); }
+
+    public bool IsRefreshing
+    {
+        get => isRefreshing;
+        private set { if (Set(ref isRefreshing, value)) refreshCommand?.NotifyCanExecuteChanged(); }
+    }
 
     public ICommand RefreshCommand => refreshCommand ??= new RelayCommand(Refresh, () => !IsRefreshing);
 
-    public ICommand EditScheduleCommand => editScheduleCommand ??= new RelayCommand(p =>
-    {
-        if (p is JobRowViewModel row) OpenScheduleEditor(row);
-    });
+    public ICommand EditScheduleCommand => editScheduleCommand ??= new AsyncRelayCommand(ui,
+        p => p is JobRowViewModel row ? EditScheduleAsync(row) : Task.CompletedTask,
+        onError: ex => Error = ex.Message);
 
     /// <summary>Plans the night from scratch and shows the plan for the owner to apply or cancel.</summary>
-    public ICommand OptimizeCommand => optimizeCommand ??= new AsyncRelayCommand(OptimizeAsync,
+    public ICommand OptimizeCommand => optimizeCommand ??= new AsyncRelayCommand(ui, _ => OptimizeAsync(),
         onError: ex => Error = $"Optimize failed: {Display.Reason(ex)}");
 
     /// <summary>Opens (or brings forward) the Last night view.</summary>
-    public ICommand LastNightCommand => lastNightCommand ??= new RelayCommand(OpenLastNight);
+    public ICommand LastNightCommand => lastNightCommand ??= new RelayCommand(
+        () => dialogs.ShowLastNight(() => new LastNightViewModel(ui)));
 
     /// <summary>Re-reads every job from the provider and rebuilds the grid.</summary>
     public void Refresh() => _ = RefreshAsync();
@@ -82,16 +89,18 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             var statuses = (await Task.Run(provider.List)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase);
-            Jobs.Clear();
-            foreach (var status in statuses) Jobs.Add(new JobRowViewModel(status, provider));
+            await ui.InvokeAsync(() =>
+            {
+                Jobs.Clear();
+                foreach (var status in statuses) Jobs.Add(new JobRowViewModel(status, provider));
+            });
         }
-        catch (Exception ex) { Error = ex.Message; }
-        finally
+        catch (Exception ex) { await ui.InvokeAsync(() => Error = ex.Message); }
+        await ui.InvokeAsync(() =>
         {
             IsRefreshing = false;
-            CommandManager.InvalidateRequerySuggested();
-        }
-        _ = LoadHistoryAsync();
+            _ = LoadHistoryAsync();
+        });
     }
 
     /// <summary>Fills the Last result and Usual duration columns from the run log, off the UI thread.</summary>
@@ -108,15 +117,21 @@ public sealed class MainViewModel : ObservableObject
                 where = db.Describe();
                 return (new RunLog(db).Summaries(), where);
             });
-            if (generation != historyGeneration) return;   // a newer refresh owns the grid now.
-            foreach (var row in Jobs) row.History = summaries.TryGetValue(row.Name, out var s) ? s : null;
-            HistoryStatus = $"Run history: {describe}";
+            await ui.InvokeAsync(() =>
+            {
+                if (generation != historyGeneration) return;   // a newer refresh owns the grid now.
+                foreach (var row in Jobs) row.History = summaries.TryGetValue(row.Name, out var s) ? s : null;
+                HistoryStatus = $"Run history: {describe}";
+            });
         }
         catch (Exception ex)
         {
-            if (generation != historyGeneration) return;
-            foreach (var row in Jobs) row.History = null;
-            HistoryStatus = $"Run history unavailable ({where}): {Display.Reason(ex)}";
+            await ui.InvokeAsync(() =>
+            {
+                if (generation != historyGeneration) return;
+                foreach (var row in Jobs) row.History = null;
+                HistoryStatus = $"Run history unavailable ({where}): {Display.Reason(ex)}";
+            });
         }
     }
 
@@ -134,36 +149,21 @@ public sealed class MainViewModel : ObservableObject
                 return (a, a.Plan(optimize: true));
             });
         }
-        finally { IsPlanning = false; }
+        finally { await ui.InvokeAsync(() => IsPlanning = false); }
 
-        var preview = new OptimizePreviewViewModel(arranger, result);
-        var window = new OptimizePreviewWindow(preview) { Owner = System.Windows.Application.Current.MainWindow };
-        if (window.ShowDialog() == true) Refresh();
+        if (await dialogs.PreviewOptimizeAsync(new OptimizePreviewViewModel(ui, arranger, result)))
+            await ui.InvokeAsync(Refresh);
     }
 
-    private void OpenLastNight()
+    private async Task EditScheduleAsync(JobRowViewModel row)
     {
-        if (lastNightWindow is { IsLoaded: true })
-        {
-            lastNightWindow.Activate();
-            return;
-        }
-        lastNightWindow = new LastNightWindow(new LastNightViewModel()) { Owner = System.Windows.Application.Current.MainWindow };
-        lastNightWindow.Closed += (_, _) => lastNightWindow = null;
-        lastNightWindow.Show();
-    }
+        var editor = new ScheduleEditorViewModel(row.Status.ScheduleRaw);
+        if (!await dialogs.EditScheduleAsync(editor) || editor.Result is not { } schedule) return;
 
-    private void OpenScheduleEditor(JobRowViewModel row)
-    {
-        var editorViewModel = new ScheduleEditorViewModel(row.Status.ScheduleRaw);
-        var window = new ScheduleEditorWindow(editorViewModel) { Owner = System.Windows.Application.Current.MainWindow };
-        if (window.ShowDialog() != true || editorViewModel.Result is not { } schedule) return;
-
-        try
+        await ui.InvokeAsync(() =>
         {
             provider.SetSchedule(row.Status, schedule);
             Refresh();
-        }
-        catch (Exception ex) { Error = ex.Message; }
+        });
     }
 }

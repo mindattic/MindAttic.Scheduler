@@ -1,8 +1,6 @@
 using System.Windows.Input;
-using MindAttic.Components.Wpf.Mvvm;
-using MindAttic.Scheduler.Core;
 
-namespace MindAttic.Scheduler.Wpf.ViewModels;
+namespace MindAttic.Scheduler.Core.Ui;
 
 /// <summary>One proposed slot in the Optimize preview.</summary>
 public sealed class PlannedSlotRow(PlannedSlot slot)
@@ -24,14 +22,16 @@ public sealed class PlannedSlotRow(PlannedSlot slot)
 /// </summary>
 public sealed class OptimizePreviewViewModel : ObservableObject
 {
+    private readonly IUiDispatcher ui;
     private readonly Arranger arranger;
     private readonly ArrangeResult result;
     private string applyError = "";
     private bool isApplying;
     private AsyncRelayCommand? applyCommand;
 
-    public OptimizePreviewViewModel(Arranger arranger, ArrangeResult result)
+    public OptimizePreviewViewModel(IUiDispatcher ui, Arranger arranger, ArrangeResult result)
     {
+        this.ui = ui;
         this.arranger = arranger;
         this.result = result;
         Slots = result.Plan.Slots.Select(s => new PlannedSlotRow(s)).ToList();
@@ -85,7 +85,7 @@ public sealed class OptimizePreviewViewModel : ObservableObject
     /// <summary>Raised once Apply has saved and installed; the window closes with OK.</summary>
     public event EventHandler? Applied;
 
-    public ICommand ApplyCommand => applyCommand ??= new AsyncRelayCommand(ApplyAsync,
+    public ICommand ApplyCommand => applyCommand ??= new AsyncRelayCommand(ui, _ => ApplyAsync(),
         onError: ex => ApplyError = $"Couldn't apply: {ex.Message}");
 
     /// <summary>True while Apply is saving and running install.ps1.</summary>
@@ -102,15 +102,18 @@ public sealed class OptimizePreviewViewModel : ObservableObject
                 arranger.Save(result, DateTimeOffset.Now);
                 return Arranger.Install();
             });
-            if (install.ExitCode != 0)
+            await ui.InvokeAsync(() =>
             {
-                var detail = install.StandardError.Trim();
-                ApplyError = $"arrangement.json was saved, but install.ps1 failed (exit {install.ExitCode}):\n" +
-                             (detail.Length > 0 ? detail : install.StandardOutput.Trim());
-                return;
-            }
-            Applied?.Invoke(this, EventArgs.Empty);
+                if (install.ExitCode != 0)
+                {
+                    var detail = install.StandardError.Trim();
+                    ApplyError = $"arrangement.json was saved, but install.ps1 failed (exit {install.ExitCode}):\n" +
+                                 (detail.Length > 0 ? detail : install.StandardOutput.Trim());
+                    return;
+                }
+                Applied?.Invoke(this, EventArgs.Empty);
+            });
         }
-        finally { IsApplying = false; }
+        finally { await ui.InvokeAsync(() => IsApplying = false); }
     }
 }
