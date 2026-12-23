@@ -7,7 +7,9 @@ void createApp({
   bridgeRole: "electron",
   window: { width: 1180, height: 640 },
   backend: {
-    appName: "MindAttic.Scheduler",
+    // The UiHost's discovery file is %LOCALAPPDATA%\MindAttic\Scheduler\uihost.json, beside the Scheduler's other files.
+    appName: "Scheduler",
+    exeName: "MindAttic.Scheduler.UiHost.exe",
     devPath: "../MindAttic.Scheduler.UiHost/bin/Debug/net10.0/MindAttic.Scheduler.UiHost.exe",
   },
 });

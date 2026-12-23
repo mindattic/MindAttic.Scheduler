@@ -42,11 +42,17 @@ public sealed class LastNightViewModel : ObservableObject
     private RelayCommand? nextCommand;
     private RelayCommand? refreshCommand;
 
-    public LastNightViewModel(IUiDispatcher ui)
+    /// <param name="ui">Where the results land.</param>
+    /// <param name="night">The night to open on; the latest one when null.</param>
+    public LastNightViewModel(IUiDispatcher ui, DateOnly? night = null)
     {
         this.ui = ui;
-        _ = LoadAsync();
+        this.night = night ?? this.night;
+        Loading = LoadAsync();
     }
+
+    /// <summary>The load the constructor started; done once <see cref="Rows"/> and <see cref="Status"/> are in.</summary>
+    public Task Loading { get; }
 
     public ObservableCollection<NightRowViewModel> Rows { get; } = [];
 

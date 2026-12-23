@@ -92,7 +92,8 @@ Elements a click reaches keep their WPF texts as accessible names: `Refresh`, `O
 
 ## Code-behind to contract
 
-Proposed for the contract task (M.SCHD-T320); names follow `scheduler.<noun>.<verb>` and state `scheduler.<noun>`.
+The mapping proposed before the contract was written. The contract as built is `docs/electron/CONTRACT.md`
+(M.SCHD-T275); where a name or shape differs below, that page is right.
 
 | WPF | Contract | Notes |
 |---|---|---|

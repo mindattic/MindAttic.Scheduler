@@ -10,30 +10,221 @@ using System.Text.Json.Serialization;
 
 namespace MindAttic.Scheduler.Contract;
 
-public sealed record AppGreetParams(
-    [property: JsonPropertyName("name")] string Name);
+public sealed record SchedulerJobsRefreshParams();
 
-public sealed record AppGreetResult(
-    [property: JsonPropertyName("text")] string Text);
+/// <param name="Started">False when a refresh was already running.</param>
+public sealed record SchedulerJobsRefreshResult(
+    [property: JsonPropertyName("started")] bool Started);
 
-/// <param name="StartedAt">ISO 8601 UTC time.</param>
-public sealed record AppStatusState(
-    [property: JsonPropertyName("startedAt")] string StartedAt,
-    [property: JsonPropertyName("greetings")] long Greetings);
+/// <param name="Id">JobItem.id.</param>
+public sealed record SchedulerJobSetEnabledParams(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("enabled")] bool Enabled);
+
+/// <param name="Error">Why it failed; null when it worked.</param>
+public sealed record Outcome(
+    [property: JsonPropertyName("error")] string? Error);
+
+/// <param name="Id">JobItem.id.</param>
+public sealed record SchedulerScheduleLoadParams(
+    [property: JsonPropertyName("id")] string Id);
+
+/// <summary>overnight: at the slot the arranger picks.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ScheduleFormKind>))]
+public enum ScheduleFormKind
+{
+    [JsonStringEnumMemberName("every")] Every,
+    [JsonStringEnumMemberName("daily")] Daily,
+    [JsonStringEnumMemberName("overnight")] Overnight,
+    [JsonStringEnumMemberName("atLogon")] AtLogon,
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<ScheduleFormEveryUnit>))]
+public enum ScheduleFormEveryUnit
+{
+    [JsonStringEnumMemberName("minutes")] Minutes,
+    [JsonStringEnumMemberName("hours")] Hours,
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<ScheduleFormDaysItem>))]
+public enum ScheduleFormDaysItem
+{
+    [JsonStringEnumMemberName("Mon")] Mon,
+    [JsonStringEnumMemberName("Tue")] Tue,
+    [JsonStringEnumMemberName("Wed")] Wed,
+    [JsonStringEnumMemberName("Thu")] Thu,
+    [JsonStringEnumMemberName("Fri")] Fri,
+    [JsonStringEnumMemberName("Sat")] Sat,
+    [JsonStringEnumMemberName("Sun")] Sun,
+}
+
+/// <param name="Kind">overnight: at the slot the arranger picks.</param>
+/// <param name="EveryValue">For every: how many units, from 1.</param>
+/// <param name="DailyTime">For daily: 24-hour HH:mm.</param>
+/// <param name="Days">For daily and overnight.</param>
+public sealed record ScheduleForm(
+    [property: JsonPropertyName("kind")] ScheduleFormKind Kind,
+    [property: JsonPropertyName("everyValue")] long EveryValue,
+    [property: JsonPropertyName("everyUnit")] ScheduleFormEveryUnit EveryUnit,
+    [property: JsonPropertyName("dailyTime")] string DailyTime,
+    [property: JsonPropertyName("days")] IReadOnlyList<ScheduleFormDaysItem> Days);
+
+/// <param name="Cron">Blank when the schedule has no cron equivalent.</param>
+/// <param name="CronError">Why the typed cron can't be used; blank when it can. The form is then unchanged.</param>
+/// <param name="Preview">The schedule in plain English.</param>
+public sealed record ScheduleText(
+    [property: JsonPropertyName("form")] ScheduleForm Form,
+    [property: JsonPropertyName("cron")] string Cron,
+    [property: JsonPropertyName("cronError")] string CronError,
+    [property: JsonPropertyName("preview")] string Preview);
+
+/// <param name="OtherEntriesNote">Says a job's further schedule entries are kept as they are; blank with none.</param>
+public sealed record SchedulerScheduleLoadResult(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("schedule")] ScheduleText Schedule,
+    [property: JsonPropertyName("otherEntriesNote")] string OtherEntriesNote);
+
+/// <param name="Cron">What was typed in the cron box; null after a form change.</param>
+public sealed record SchedulerScheduleDescribeParams(
+    [property: JsonPropertyName("form")] ScheduleForm Form,
+    [property: JsonPropertyName("cron")] string? Cron);
+
+/// <param name="Id">JobItem.id.</param>
+public sealed record SchedulerScheduleSaveParams(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("form")] ScheduleForm Form);
+
+public sealed record SchedulerOptimizePlanParams();
+
+/// <param name="CurrentStart">HH:mm, or "—" with no slot yet.</param>
+public sealed record OptimizeSlot(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("currentStart")] string CurrentStart,
+    [property: JsonPropertyName("proposedStart")] string ProposedStart,
+    [property: JsonPropertyName("moves")] bool Moves,
+    [property: JsonPropertyName("duration")] string Duration,
+    [property: JsonPropertyName("durationSource")] string DurationSource,
+    [property: JsonPropertyName("predictedEnd")] string PredictedEnd,
+    [property: JsonPropertyName("overruns")] bool Overruns);
+
+/// <param name="Summary">Whether everything finishes in the window, and when.</param>
+/// <param name="DatabaseNote">Why measured durations weren't used; blank when they were.</param>
+/// <param name="Pinned">The fixed-time jobs the plan went around, as text.</param>
+public sealed record OptimizePlan(
+    [property: JsonPropertyName("summary")] string Summary,
+    [property: JsonPropertyName("fits")] bool Fits,
+    [property: JsonPropertyName("gapText")] string GapText,
+    [property: JsonPropertyName("databaseNote")] string DatabaseNote,
+    [property: JsonPropertyName("pinned")] IReadOnlyList<string> Pinned,
+    [property: JsonPropertyName("slots")] IReadOnlyList<OptimizeSlot> Slots);
+
+public sealed record SchedulerOptimizePlanResult(
+    [property: JsonPropertyName("plan")] OptimizePlan? Plan,
+    [property: JsonPropertyName("error")] string? Error);
+
+public sealed record SchedulerOptimizeApplyParams();
+
+/// <param name="Night">yyyy-MM-dd; null, or a later night than the latest, means the latest.</param>
+public sealed record SchedulerLastNightLoadParams(
+    [property: JsonPropertyName("night")] string? Night);
+
+/// <param name="IsProblem">Missed, failed, abandoned or overran.</param>
+public sealed record LastNightRow(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("planned")] string Planned,
+    [property: JsonPropertyName("actualStart")] string ActualStart,
+    [property: JsonPropertyName("actualEnd")] string ActualEnd,
+    [property: JsonPropertyName("lockWait")] string LockWait,
+    [property: JsonPropertyName("outcome")] string Outcome,
+    [property: JsonPropertyName("isProblem")] bool IsProblem);
+
+/// <param name="Night">yyyy-MM-dd.</param>
+/// <param name="NightText">"Night of Thu 2026-11-19 (00:00 to 08:00)".</param>
+/// <param name="CanGoNext">False on the latest night.</param>
+/// <param name="Status">A one-line summary, or why the night or its run history couldn't be read.</param>
+public sealed record LastNightReport(
+    [property: JsonPropertyName("night")] string Night,
+    [property: JsonPropertyName("nightText")] string NightText,
+    [property: JsonPropertyName("canGoNext")] bool CanGoNext,
+    [property: JsonPropertyName("status")] string Status,
+    [property: JsonPropertyName("rows")] IReadOnlyList<LastNightRow> Rows);
+
+/// <param name="Id">The Task Scheduler path: unique, where two owners may use one name.</param>
+/// <param name="Schedule">The schedule in plain English.</param>
+/// <param name="State">Task Scheduler's state, e.g. Ready.</param>
+/// <param name="Source">"Manifest", or "Runtime (&lt;owner&gt;)".</param>
+/// <param name="CanEditSchedule">A jobs.json job; a runtime job's schedule belongs to the app that made it.</param>
+/// <param name="NextRun">Local "yyyy-MM-dd HH:mm", or "-".</param>
+/// <param name="LastRun">Local "yyyy-MM-dd HH:mm", or "-".</param>
+/// <param name="LastResult">"succeeded", "failed (exit N)", "running" or "abandoned"; blank with no known run.</param>
+/// <param name="UsualDuration">The average of the last successful runs, e.g. "12m 30s"; blank with none.</param>
+/// <param name="Busy">Being enabled or disabled now.</param>
+/// <param name="Error">Why the last enable or disable failed.</param>
+public sealed record JobItem(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("description")] string Description,
+    [property: JsonPropertyName("schedule")] string Schedule,
+    [property: JsonPropertyName("enabled")] bool Enabled,
+    [property: JsonPropertyName("state")] string State,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("canEditSchedule")] bool CanEditSchedule,
+    [property: JsonPropertyName("nextRun")] string NextRun,
+    [property: JsonPropertyName("lastRun")] string LastRun,
+    [property: JsonPropertyName("lastResult")] string LastResult,
+    [property: JsonPropertyName("usualDuration")] string UsualDuration,
+    [property: JsonPropertyName("busy")] bool Busy,
+    [property: JsonPropertyName("error")] string? Error);
+
+/// <param name="Items">By name.</param>
+public sealed record SchedulerJobsState(
+    [property: JsonPropertyName("items")] IReadOnlyList<JobItem> Items);
+
+/// <param name="Source">Where the jobs come from, e.g. "Local Task Scheduler".</param>
+/// <param name="HistoryStatus">Where the run history comes from, or why it couldn't be read.</param>
+/// <param name="Planning">scheduler.optimize.plan is working.</param>
+/// <param name="Error">Why the last refresh or plan failed.</param>
+public sealed record SchedulerStatusState(
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("historyStatus")] string HistoryStatus,
+    [property: JsonPropertyName("refreshing")] bool Refreshing,
+    [property: JsonPropertyName("planning")] bool Planning,
+    [property: JsonPropertyName("error")] string? Error);
+
+[JsonConverter(typeof(JsonStringEnumConverter<DialogEventDialog>))]
+public enum DialogEventDialog
+{
+    [JsonStringEnumMemberName("schedule")] Schedule,
+    [JsonStringEnumMemberName("optimize")] Optimize,
+    [JsonStringEnumMemberName("lastNight")] LastNight,
+}
+
+/// <summary>The host has a dialog to show. Only optimize is raised today, once a plan is held.</summary>
+public sealed record DialogEvent(
+    [property: JsonPropertyName("dialog")] DialogEventDialog Dialog);
 
 /// <summary>The wire name of each method.</summary>
 public static class MindAtticSchedulerMethodNames
 {
-    public const string AppGreet = "app.greet";
+    public const string SchedulerJobsRefresh = "scheduler.jobs.refresh";
+    public const string SchedulerJobSetEnabled = "scheduler.job.setEnabled";
+    public const string SchedulerScheduleLoad = "scheduler.schedule.load";
+    public const string SchedulerScheduleDescribe = "scheduler.schedule.describe";
+    public const string SchedulerScheduleSave = "scheduler.schedule.save";
+    public const string SchedulerOptimizePlan = "scheduler.optimize.plan";
+    public const string SchedulerOptimizeApply = "scheduler.optimize.apply";
+    public const string SchedulerLastNightLoad = "scheduler.lastNight.load";
 }
 
 /// <summary>Each state path.</summary>
 public static class MindAtticSchedulerStatePaths
 {
-    public const string AppStatus = "app.status";
+    public const string SchedulerJobs = "scheduler.jobs";
+    public const string SchedulerStatus = "scheduler.status";
 }
 
 /// <summary>Each event name, without the event. prefix (ElectronEvents.Publish takes it so).</summary>
 public static class MindAtticSchedulerEventNames
 {
+    public const string Dialog = "dialog";
 }

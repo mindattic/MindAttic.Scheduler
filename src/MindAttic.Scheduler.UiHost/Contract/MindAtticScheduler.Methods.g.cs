@@ -15,7 +15,35 @@ namespace MindAttic.Scheduler.Contract;
 /// <summary>The MindAtticScheduler host methods. Register an implementation in DI and map it with MapHostMethods&lt;IMindAtticSchedulerMethods&gt;().</summary>
 public interface IMindAtticSchedulerMethods
 {
-    /// <summary>Greets the name and counts the greeting.</summary>
-    [HostMethod(MindAtticSchedulerMethodNames.AppGreet)]
-    Task<AppGreetResult> AppGreetAsync(AppGreetParams parameters, CancellationToken cancellationToken);
+    /// <summary>Starts re-reading every job and its run history; scheduler.status.refreshing turns false when the list is in.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerJobsRefresh)]
+    Task<SchedulerJobsRefreshResult> SchedulerJobsRefreshAsync(SchedulerJobsRefreshParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Enables or disables a job (a manifest job through jobs.json and install.ps1). The error is on the job's row too.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerJobSetEnabled)]
+    Task<Outcome> SchedulerJobSetEnabledAsync(SchedulerJobSetEnabledParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>What the schedule editor opens with: the job's first schedule entry.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerScheduleLoad)]
+    Task<SchedulerScheduleLoadResult> SchedulerScheduleLoadAsync(SchedulerScheduleLoadParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Keeps the editor's form, cron text and preview in step as either is edited. Saves nothing.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerScheduleDescribe)]
+    Task<ScheduleText> SchedulerScheduleDescribeAsync(SchedulerScheduleDescribeParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Checks the form, writes jobs.json, runs install.ps1 and refreshes. On an error nothing has changed; the editor stays open.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerScheduleSave)]
+    Task<Outcome> SchedulerScheduleSaveAsync(SchedulerScheduleSaveParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Plans the night from scratch and holds the plan for scheduler.optimize.apply; raises event.dialog. Changes no job.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerOptimizePlan)]
+    Task<SchedulerOptimizePlanResult> SchedulerOptimizePlanAsync(SchedulerOptimizePlanParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Saves the held plan, runs install.ps1 and refreshes. After an error the plan is still held, to try again.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerOptimizeApply)]
+    Task<Outcome> SchedulerOptimizeApplyAsync(SchedulerOptimizeApplyParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Each overnight job's planned slot next to what ran that night.</summary>
+    [HostMethod(MindAtticSchedulerMethodNames.SchedulerLastNightLoad)]
+    Task<LastNightReport> SchedulerLastNightLoadAsync(SchedulerLastNightLoadParams parameters, CancellationToken cancellationToken);
 }

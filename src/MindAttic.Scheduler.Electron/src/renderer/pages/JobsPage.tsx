@@ -1,16 +1,19 @@
 import { Button, EmptyState } from "@mindattic/electron-react";
 import { host } from "../host";
 
+/** A placeholder until the jobs grid (M.SCHD-T285): it shows that the backend is connected. */
 export function JobsPage() {
-  const status = host.useHostState("app.status");
-  const greet = host.useHostCall("app.greet");
+  const jobs = host.useHostState("scheduler.jobs");
+  const status = host.useHostState("scheduler.status");
+  const refresh = host.useHostCall("scheduler.jobs.refresh");
+  const count = jobs ? `${jobs.items.length.toLocaleString()} jobs from ${status?.source ?? "the backend"}` : "Connecting to the backend...";
   return (
     <EmptyState
-      title={greet.data?.text ?? "MindAttic Scheduler"}
-      description={status ? `Greetings since ${status.startedAt}: ${status.greetings.toLocaleString()}` : "Connecting to the backend..."}
+      title="MindAttic Scheduler"
+      description={status?.error ?? count}
       actions={
-        <Button disabled={greet.loading} onClick={() => void greet.call({ name: "MindAttic Scheduler" })}>
-          Say hello
+        <Button disabled={!status || status.refreshing || refresh.loading} onClick={() => void refresh.call({})}>
+          Refresh
         </Button>
       }
     />

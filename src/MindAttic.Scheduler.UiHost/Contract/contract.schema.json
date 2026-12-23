@@ -3,52 +3,823 @@
   "$id": "urn:mindattic:contract:MindAtticScheduler",
   "title": "MindAtticScheduler contract",
   "methods": {
-    "app.greet": {
-      "description": "Greets the name and counts the greeting.",
+    "scheduler.jobs.refresh": {
+      "description": "Starts re-reading every job and its run history; scheduler.status.refreshing turns false when the list is in.",
       "params": {
         "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
         "properties": {
-          "name": {
-            "type": "string"
+          "started": {
+            "type": "boolean",
+            "description": "False when a refresh was already running."
           }
         },
         "required": [
-          "name"
+          "started"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.job.setEnabled": {
+      "description": "Enables or disables a job (a manifest job through jobs.json and install.ps1). The error is on the job's row too.",
+      "timeoutMs": 300000,
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "JobItem.id."
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "enabled"
         ],
         "additionalProperties": false
       },
       "result": {
         "type": "object",
         "properties": {
-          "text": {
-            "type": "string"
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed; null when it worked."
           }
         },
         "required": [
-          "text"
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.schedule.load": {
+      "description": "What the schedule editor opens with: the job's first schedule entry.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "JobItem.id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "form": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "every",
+                      "daily",
+                      "overnight",
+                      "atLogon"
+                    ],
+                    "description": "overnight: at the slot the arranger picks."
+                  },
+                  "everyValue": {
+                    "type": "integer",
+                    "description": "For every: how many units, from 1."
+                  },
+                  "everyUnit": {
+                    "type": "string",
+                    "enum": [
+                      "minutes",
+                      "hours"
+                    ]
+                  },
+                  "dailyTime": {
+                    "type": "string",
+                    "description": "For daily: 24-hour HH:mm."
+                  },
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Mon",
+                        "Tue",
+                        "Wed",
+                        "Thu",
+                        "Fri",
+                        "Sat",
+                        "Sun"
+                      ]
+                    },
+                    "description": "For daily and overnight."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "everyValue",
+                  "everyUnit",
+                  "dailyTime",
+                  "days"
+                ],
+                "additionalProperties": false
+              },
+              "cron": {
+                "type": "string",
+                "description": "Blank when the schedule has no cron equivalent."
+              },
+              "cronError": {
+                "type": "string",
+                "description": "Why the typed cron can't be used; blank when it can. The form is then unchanged."
+              },
+              "preview": {
+                "type": "string",
+                "description": "The schedule in plain English."
+              }
+            },
+            "required": [
+              "form",
+              "cron",
+              "cronError",
+              "preview"
+            ],
+            "additionalProperties": false
+          },
+          "otherEntriesNote": {
+            "type": "string",
+            "description": "Says a job's further schedule entries are kept as they are; blank with none."
+          }
+        },
+        "required": [
+          "name",
+          "schedule",
+          "otherEntriesNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.schedule.describe": {
+      "description": "Keeps the editor's form, cron text and preview in step as either is edited. Saves nothing.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "every",
+                  "daily",
+                  "overnight",
+                  "atLogon"
+                ],
+                "description": "overnight: at the slot the arranger picks."
+              },
+              "everyValue": {
+                "type": "integer",
+                "description": "For every: how many units, from 1."
+              },
+              "everyUnit": {
+                "type": "string",
+                "enum": [
+                  "minutes",
+                  "hours"
+                ]
+              },
+              "dailyTime": {
+                "type": "string",
+                "description": "For daily: 24-hour HH:mm."
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                  ]
+                },
+                "description": "For daily and overnight."
+              }
+            },
+            "required": [
+              "kind",
+              "everyValue",
+              "everyUnit",
+              "dailyTime",
+              "days"
+            ],
+            "additionalProperties": false
+          },
+          "cron": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was typed in the cron box; null after a form change."
+          }
+        },
+        "required": [
+          "form",
+          "cron"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "every",
+                  "daily",
+                  "overnight",
+                  "atLogon"
+                ],
+                "description": "overnight: at the slot the arranger picks."
+              },
+              "everyValue": {
+                "type": "integer",
+                "description": "For every: how many units, from 1."
+              },
+              "everyUnit": {
+                "type": "string",
+                "enum": [
+                  "minutes",
+                  "hours"
+                ]
+              },
+              "dailyTime": {
+                "type": "string",
+                "description": "For daily: 24-hour HH:mm."
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                  ]
+                },
+                "description": "For daily and overnight."
+              }
+            },
+            "required": [
+              "kind",
+              "everyValue",
+              "everyUnit",
+              "dailyTime",
+              "days"
+            ],
+            "additionalProperties": false
+          },
+          "cron": {
+            "type": "string",
+            "description": "Blank when the schedule has no cron equivalent."
+          },
+          "cronError": {
+            "type": "string",
+            "description": "Why the typed cron can't be used; blank when it can. The form is then unchanged."
+          },
+          "preview": {
+            "type": "string",
+            "description": "The schedule in plain English."
+          }
+        },
+        "required": [
+          "form",
+          "cron",
+          "cronError",
+          "preview"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.schedule.save": {
+      "description": "Checks the form, writes jobs.json, runs install.ps1 and refreshes. On an error nothing has changed; the editor stays open.",
+      "timeoutMs": 300000,
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "JobItem.id."
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "every",
+                  "daily",
+                  "overnight",
+                  "atLogon"
+                ],
+                "description": "overnight: at the slot the arranger picks."
+              },
+              "everyValue": {
+                "type": "integer",
+                "description": "For every: how many units, from 1."
+              },
+              "everyUnit": {
+                "type": "string",
+                "enum": [
+                  "minutes",
+                  "hours"
+                ]
+              },
+              "dailyTime": {
+                "type": "string",
+                "description": "For daily: 24-hour HH:mm."
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                  ]
+                },
+                "description": "For daily and overnight."
+              }
+            },
+            "required": [
+              "kind",
+              "everyValue",
+              "everyUnit",
+              "dailyTime",
+              "days"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "form"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed; null when it worked."
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.optimize.plan": {
+      "description": "Plans the night from scratch and holds the plan for scheduler.optimize.apply; raises event.dialog. Changes no job.",
+      "timeoutMs": 300000,
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "summary": {
+                    "type": "string",
+                    "description": "Whether everything finishes in the window, and when."
+                  },
+                  "fits": {
+                    "type": "boolean"
+                  },
+                  "gapText": {
+                    "type": "string"
+                  },
+                  "databaseNote": {
+                    "type": "string",
+                    "description": "Why measured durations weren't used; blank when they were."
+                  },
+                  "pinned": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The fixed-time jobs the plan went around, as text."
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "currentStart": {
+                          "type": "string",
+                          "description": "HH:mm, or \"—\" with no slot yet."
+                        },
+                        "proposedStart": {
+                          "type": "string"
+                        },
+                        "moves": {
+                          "type": "boolean"
+                        },
+                        "duration": {
+                          "type": "string"
+                        },
+                        "durationSource": {
+                          "type": "string"
+                        },
+                        "predictedEnd": {
+                          "type": "string"
+                        },
+                        "overruns": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "currentStart",
+                        "proposedStart",
+                        "moves",
+                        "duration",
+                        "durationSource",
+                        "predictedEnd",
+                        "overruns"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "summary",
+                  "fits",
+                  "gapText",
+                  "databaseNote",
+                  "pinned",
+                  "slots"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "plan",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.optimize.apply": {
+      "description": "Saves the held plan, runs install.ps1 and refreshes. After an error the plan is still held, to try again.",
+      "timeoutMs": 300000,
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed; null when it worked."
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scheduler.lastNight.load": {
+      "description": "Each overnight job's planned slot next to what ran that night.",
+      "timeoutMs": 300000,
+      "params": {
+        "type": "object",
+        "properties": {
+          "night": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "yyyy-MM-dd; null, or a later night than the latest, means the latest."
+          }
+        },
+        "required": [
+          "night"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "night": {
+            "type": "string",
+            "description": "yyyy-MM-dd."
+          },
+          "nightText": {
+            "type": "string",
+            "description": "\"Night of Thu 2026-11-19 (00:00 to 08:00)\"."
+          },
+          "canGoNext": {
+            "type": "boolean",
+            "description": "False on the latest night."
+          },
+          "status": {
+            "type": "string",
+            "description": "A one-line summary, or why the night or its run history couldn't be read."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "planned": {
+                  "type": "string"
+                },
+                "actualStart": {
+                  "type": "string"
+                },
+                "actualEnd": {
+                  "type": "string"
+                },
+                "lockWait": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "isProblem": {
+                  "type": "boolean",
+                  "description": "Missed, failed, abandoned or overran."
+                }
+              },
+              "required": [
+                "name",
+                "planned",
+                "actualStart",
+                "actualEnd",
+                "lockWait",
+                "outcome",
+                "isProblem"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "night",
+          "nightText",
+          "canGoNext",
+          "status",
+          "rows"
         ],
         "additionalProperties": false
       }
     }
   },
   "state": {
-    "app.status": {
+    "scheduler.jobs": {
       "type": "object",
       "properties": {
-        "startedAt": {
-          "type": "string",
-          "description": "ISO 8601 UTC time."
-        },
-        "greetings": {
-          "type": "integer"
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The Task Scheduler path: unique, where two owners may use one name."
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "schedule": {
+                "type": "string",
+                "description": "The schedule in plain English."
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "string",
+                "description": "Task Scheduler's state, e.g. Ready."
+              },
+              "source": {
+                "type": "string",
+                "description": "\"Manifest\", or \"Runtime (<owner>)\"."
+              },
+              "canEditSchedule": {
+                "type": "boolean",
+                "description": "A jobs.json job; a runtime job's schedule belongs to the app that made it."
+              },
+              "nextRun": {
+                "type": "string",
+                "description": "Local \"yyyy-MM-dd HH:mm\", or \"-\"."
+              },
+              "lastRun": {
+                "type": "string",
+                "description": "Local \"yyyy-MM-dd HH:mm\", or \"-\"."
+              },
+              "lastResult": {
+                "type": "string",
+                "description": "\"succeeded\", \"failed (exit N)\", \"running\" or \"abandoned\"; blank with no known run."
+              },
+              "usualDuration": {
+                "type": "string",
+                "description": "The average of the last successful runs, e.g. \"12m 30s\"; blank with none."
+              },
+              "busy": {
+                "type": "boolean",
+                "description": "Being enabled or disabled now."
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Why the last enable or disable failed."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "description",
+              "schedule",
+              "enabled",
+              "state",
+              "source",
+              "canEditSchedule",
+              "nextRun",
+              "lastRun",
+              "lastResult",
+              "usualDuration",
+              "busy",
+              "error"
+            ],
+            "additionalProperties": false
+          },
+          "description": "By name."
         }
       },
       "required": [
-        "startedAt",
-        "greetings"
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "scheduler.status": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Where the jobs come from, e.g. \"Local Task Scheduler\"."
+        },
+        "historyStatus": {
+          "type": "string",
+          "description": "Where the run history comes from, or why it couldn't be read."
+        },
+        "refreshing": {
+          "type": "boolean"
+        },
+        "planning": {
+          "type": "boolean",
+          "description": "scheduler.optimize.plan is working."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the last refresh or plan failed."
+        }
+      },
+      "required": [
+        "source",
+        "historyStatus",
+        "refreshing",
+        "planning",
+        "error"
       ],
       "additionalProperties": false
     }
   },
-  "events": {}
+  "events": {
+    "dialog": {
+      "type": "object",
+      "properties": {
+        "dialog": {
+          "type": "string",
+          "enum": [
+            "schedule",
+            "optimize",
+            "lastNight"
+          ]
+        }
+      },
+      "required": [
+        "dialog"
+      ],
+      "additionalProperties": false,
+      "description": "The host has a dialog to show. Only optimize is raised today, once a plan is held."
+    }
+  }
 }
