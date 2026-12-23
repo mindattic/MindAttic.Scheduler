@@ -159,11 +159,12 @@
     {
       "name": "UnstuckTaskbar",
       "scope": "machine",
-      "description": "UnstuckTaskbar tray icon and global hotkey for /unstuck: started at logon and kept running (no time limit, restarted if it fails).",
-      "command": "\"%MINDATTIC_RELEASE%Unstuck\\UnstuckTaskbar.exe\"",
+      "description": "Unstuck.Electron, the tray icon and global hotkeys for /unstuck: started at logon and kept running (no time limit, restarted if it fails).",
+      "command": "\"%MINDATTIC_RELEASE%Unstuck\\Unstuck.Electron.exe\"",
       "workingDirectory": "%MINDATTIC_RELEASE%Unstuck",
       "schedule": { "atLogon": true },
       "keepRunning": true,
+      "priority": 5,
       "replaces": ["\\MindAttic\\UnstuckTaskbar\\Logon"]
     },
     {

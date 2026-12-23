@@ -243,6 +243,15 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
             throw "Job '$name': a keepRunning job can't be ""daily"": ""auto""; the arranger only places jobs that finish."
         }
 
+        # Task Scheduler's own scale: 7 (its default) runs the job below normal with low disk priority, 4 to 6 as a double-click would.
+        $priority = 7
+        if ($null -ne $j.priority) {
+            if (($j.priority -isnot [int] -and $j.priority -isnot [long]) -or $j.priority -lt 4 -or $j.priority -gt 10) {
+                throw "Job '$name': priority must be a whole number from 4 (normal) to 10 (idle)."
+            }
+            $priority = [int]$j.priority
+        }
+
         if ($null -ne $j.enabled -and $j.enabled -isnot [bool]) { throw "Job '$name': enabled must be true or false." }
         $enabled = $j.enabled -ne $false
 
@@ -276,6 +285,7 @@ function Read-JobManifest([string]$Path, [string]$TaskPath = '\MindAttic\Schedul
             Replaces         = $replaces
             TimeLimit        = $timeLimit
             KeepRunning      = $keepRunning
+            Priority         = $priority
             Enabled          = $enabled
             IsAuto           = $isAuto
             Estimate         = $estimate
@@ -565,7 +575,8 @@ function Install-SchedulerJobs {
             $settingsArgs.RestartInterval = [TimeSpan]::FromMinutes(1)
         }
         $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-            -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit $job.TimeLimit @settingsArgs
+            -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit $job.TimeLimit `
+            -Priority $job.Priority @settingsArgs
         $scopeNote = switch ($job.Scope) {
             'pinned' { "Pinned to $($job.Pin); on any other machine it is skipped (or, run outside the wrapper, kept disabled).`n`n" }
             'mesh' { "Mesh job: one node per firing, the one granted its lease in the shared mesh database.`n`n" }

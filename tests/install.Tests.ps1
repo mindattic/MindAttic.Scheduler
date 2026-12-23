@@ -81,7 +81,8 @@ Describe 'jobs.json' {
         $jobs = Read-JobManifest (Join-Path $PSScriptRoot '..\jobs.json')
         $job = $jobs | Where-Object Name -eq 'UnstuckTaskbar'
         $job | Should -Not -BeNullOrEmpty
-        $job.Command | Should -Be '"R:\Apps\Unstuck\UnstuckTaskbar.exe"'
+        $job.Command | Should -Be '"R:\Apps\Unstuck\Unstuck.Electron.exe"'
+        $job.Priority | Should -Be 5  # at the default 7 its disk reads starve and it never starts on a busy disk
         $job.WorkingDirectory | Should -Be 'R:\Apps\Unstuck'
         @($job.Schedule).Count | Should -Be 1
         $job.Schedule[0].atLogon | Should -BeTrue
