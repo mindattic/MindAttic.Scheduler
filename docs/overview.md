@@ -34,9 +34,9 @@ The complete product, built and still to build, is in [SPEC.md](SPEC.md): every 
 
 ## Run and deploy
 
-`run.bat` (or `run.ps1`) opens the MindAttic run menu: `1` Redeploy builds the jobs dashboard
+`run.bat` (or `run.ps1`) opens the MindAttic run menu: `1` Run starts the dashboard, `2` Redeploy builds the jobs dashboard
 (`MindAttic.Scheduler.Desktop.exe`) and the `mindattic-scheduler` CLI into
-the Release folder, `<Release folder>\MindAttic.Scheduler` (`R:\Apps\MindAttic.Scheduler` today, flat, Release only, MAT-T550); `2` Run Debug and `3` Run Release start the dashboard.
+the Release folder, `<Release folder>\MindAttic.Scheduler` (`R:\Apps\MindAttic.Scheduler` today, flat, Release only, MAT-T550), and `21` is Redeploy, then Run.
 That deployed copy is the one the jobs use: install.ps1 and jobs.json run its `mindattic-scheduler.exe`. A redeploy
 refuses while a job is running through that CLI, rather than stopping it mid-run; run it again once the job is done.
 
