@@ -1,8 +1,10 @@
 # Backing up mindattic-01 (Sql.BackupServerNightly)
 
-M.SCHD-T221, MAT-T590. Every database on the SQL Server on mindattic-01 (SQL Server 2025 Express on Linux) is
-backed up to SnowCrash each night by the Scheduler job `Sql.BackupServerNightly`, which runs
-`scripts\Backup-ServerSql.ps1`.
+M.SCHD-T221, MAT-T590, MAT-T850. The `Gadfly*` and KnowYourMech databases on the SQL Server on mindattic-01 (SQL
+Server 2025 Express on Linux) are backed up to SnowCrash each night by the Scheduler job `Sql.BackupServerNightly`,
+which runs `scripts\Backup-ServerSql.ps1 -Include "Gadfly*,KnowYourMech"`. The other databases moved to localhost
+(`Sql.BackupLocalNightly`); their last server backups stay under `mindattic-01\`. Run by hand without `-Include`
+(or `mindattic-scheduler db backup --all`), the script takes every online database on the server.
 
 ## How it works
 

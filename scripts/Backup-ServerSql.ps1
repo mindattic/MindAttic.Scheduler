@@ -1,17 +1,21 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Nightly backup of every database on mindattic-01 to this PC (M.SCHD-T221), the job Sql.BackupServerNightly.
+    Backs up the databases on mindattic-01 to this PC (M.SCHD-T221); the job Sql.BackupServerNightly takes Gadfly* and
+    KnowYourMech only (-Include, MAT-T850).
 
 .DESCRIPTION
     Backup-ServerSql.ps1 [-Server mindattic-01] [-Port 2222] [-Key ~\.ssh\mindattic-db-backup] [-Root R:\Backups\Databases\mindattic-01]
-                         [-KeepDays 7] [-Only db,db] [-RestoreTest db] [-SshTimeoutMinutes 90] [-VerifyTimeoutMinutes 60] [-NoAlert] [-WhatIf]
+                         [-KeepDays 7] [-Include pattern,pattern] [-Only db,db] [-RestoreTest db] [-SshTimeoutMinutes 90] [-VerifyTimeoutMinutes 60] [-NoAlert] [-WhatIf]
 
     The server runs a key-only sshd on its tailnet address, port 2222. This machine's database backup key may run only
     the forced command /usr/local/sbin/mindattic-db-backup-stream (repo copy: scripts\server\mindattic-db-backup-stream):
     'list' names every online user database, 'backup <db>' takes a native COPY_ONLY backup WITH CHECKSUM and streams the
     .bak, 'counts <db>' prints each table's row count. No Tailscale SSH browser check is involved, so the Scheduler runs
     this unattended. Setup of the key and the forced command: docs\SERVER_BACKUP.md.
+
+    -Include limits the run to the databases matching one of its wildcard patterns (comma separated); without it every
+    database 'list' names is taken. A run whose -Include matches nothing is a failure. -Only picks exact names.
 
     Each database lands in <Root>\<repo>\<yyyyMMdd>\<db>.bak, <repo> from scripts\database-repos.json (the database's own
     name when no pattern matches). A stream is written as .bak.part, checked with RESTORE VERIFYONLY ... WITH CHECKSUM
@@ -38,6 +42,7 @@ param(
     [string]$Key = (Join-Path $env:USERPROFILE '.ssh\mindattic-db-backup'),
     [string]$Root = 'R:\Backups\Databases\mindattic-01',
     [int]$KeepDays = 7,
+    [string[]]$Include,
     [string[]]$Only,
     [string[]]$RestoreTest,
     [string]$Map = (Join-Path $PSScriptRoot 'database-repos.json'),
@@ -111,6 +116,12 @@ $code = Invoke-Forced 'list' $listFile $listErr
 if ($code -ne 0) { $why = "list: exit $code $(ErrText $listErr)"; Say "FAILED $why"; Remove-Item -LiteralPath $listFile, $listErr -EA SilentlyContinue; Stop-Run 1 $why }
 $dbs = @(Get-Content -LiteralPath $listFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 Remove-Item -LiteralPath $listFile, $listErr -EA SilentlyContinue
+if ($Include) {
+    # powershell -File hands "a,b" over as one string.
+    $patterns = @($Include -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $dbs = @($dbs | Where-Object { $db = $_; @($patterns | Where-Object { $db -like $_ }).Count })
+    if (-not $dbs.Count) { $why = "no database matches -Include $($patterns -join ',')"; Say "FAILED $why"; Stop-Run 1 $why }
+}
 if ($Only) { $dbs = @($dbs | Where-Object { $Only -contains $_ }) }
 Say "$($dbs.Count) database(s): $($dbs -join ', ')"
 
