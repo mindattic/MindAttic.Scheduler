@@ -14,7 +14,9 @@
 
     Skipped: snapshots, read-only databases (their last backup stays), the frozen pre-copy databases renamed
     <name>_Local_<yyyyMMdd> by the 2026-11-25 Azure-to-local move (MAT-T255), and scratch test databases (names
-    containing Tests_ followed by a date, or .Test-).
+    containing Tests_ followed by a date, or .Test-). Also skipped, with a log line: a LocalDB database whose data file
+    is gone while localhost has an online database of the same name (a leftover of the move to localhost, MAT-T847).
+    A missing file anywhere else still fails the run.
 
     Retention: .bak files older than -KeepDays are deleted, but never the newest one of a database, so a database
     that stops being backed up keeps its last copy. Leftover .bak.part files (older than 12 hours) from a killed run
@@ -120,7 +122,8 @@ foreach ($instance in $Instances) {
         $edition = [string]$info.Rows[0].edition
         $compress = $edition -notmatch 'Express'
         $dbs = Invoke-Sql $instance @"
-SELECT name FROM sys.databases
+SELECT name, (SELECT physical_name FROM sys.master_files f WHERE f.database_id = d.database_id AND f.file_id = 1) AS data_file
+FROM sys.databases d
 WHERE database_id > 4 AND state_desc = 'ONLINE' AND source_database_id IS NULL AND is_read_only = 0
   AND name NOT LIKE '%Tests[_]2[0-9][0-9][0-9][0-9][0-9][0-9][0-9][_]%'
   AND name NOT LIKE '%[_]Local[_]2[0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
@@ -133,6 +136,13 @@ ORDER BY name
     $instDir = Join-Path $Root (Folder $instance)
     foreach ($row in $rows) {
         $db = [string]$row.name
+        $file = [string]$row.data_file
+        if ($instance -like '(localdb)*' -and $file -and -not (Test-Path -LiteralPath $file)) {
+            $moved = $false
+            try { $moved = (Invoke-Sql 'localhost' "SELECT 1 FROM sys.databases WHERE name = N'$($db.Replace("'", "''"))' AND state_desc = 'ONLINE'").Rows.Count -gt 0 }
+            catch { Say "could not ask localhost about ${db}: $($_.Exception.Message)" }
+            if ($moved) { Say "skipped $instance/${db}: $file is gone and localhost holds this database"; continue }
+        }
         if ($WhatIf) { Say "WHATIF $instance/$db -> $(Join-Path (Join-Path $instDir $db) "${db}_$stamp.bak")"; continue }
         $result = Backup-One $instance $instDir $db $compress $BackupTimeoutMinutes $VerifyTimeoutMinutes
         if ($result -eq 'timeout') { $retry += , @($instance, $instDir, $db, $compress) }
